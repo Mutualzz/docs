@@ -303,13 +303,13 @@ You can send up to 25 choices, with the same fields as other [choices](#choices)
 People can still enter something that you didn't suggest, so check the value when they use the command.
 :::
 
-This is a `/play` command for the bot from [Buttons and modals](/buttons-and-modals/). Add it to the list in `src/commands/index`:
+This is a `/recipe` command for the bot from [Buttons and modals](/buttons-and-modals/). Add it to the list in `src/commands/index`:
 
-<BotCode file="commands/play" />
+<BotCode file="commands/recipe" />
 
 ## Subcommands
 
-Subcommands put related commands under one name, like `/music play` and `/music stop`. Add them to `options` with type `7`. To go one level deeper, put them in a group with type `8`, like `/music queue clear`:
+Subcommands put related commands under one name, like `/cookbook find` and `/cookbook add`. Add them to `options` with type `7`. To go one level deeper, put them in a group with type `8`, like `/cookbook favorites clear`:
 
 <Example
   title="PUT /applications/{applicationId}/commands"
@@ -345,7 +345,7 @@ Subcommands put related commands under one name, like `/music play` and `/music 
   }}
 />
 
-- A command with subcommands can't have other options next to them, and people can't use it on its own. `/music` alone does nothing.
+- A command with subcommands can't have other options next to them, and people can't use it on its own. `/cookbook` alone does nothing.
 - A group can only hold subcommands, not another group.
 - `defaultPermissions` counts for the whole command. If a subcommand needs other permissions, make it a separate command.
 
@@ -359,7 +359,7 @@ This function turns all three shapes into one:
 
 <BotCode file="readCommand" />
 
-For `/music play song:moonlight`, it gives you `{ name: "music play", options: { song: "moonlight" } }`.
+For `/cookbook find dish:pancakes`, it gives you `{ name: "cookbook find", options: { dish: "pancakes" } }`.
 
 ## When someone uses a command
 
@@ -407,7 +407,7 @@ Write `</name:commandId>` in a message to turn a command into something people c
 />
 
 - You get the `id` of each command back when you register them. It stays the same as long as the command keeps its name.
-- For a subcommand, write the whole name with the ID of the main command, like `</music play:7123456789012340009>`.
+- For a subcommand, write the whole name with the ID of the main command, like `</cookbook find:7123456789012340009>`.
 - People who can't use the command in that channel see its name, but can't click it.
 
 ## Who can use a command

@@ -241,38 +241,38 @@ export const commands = [
 
 export const autocompleteChoices = {
   choices: [
-    { name: "Moonlight", value: "song-12", description: "3:20" },
-    { name: "Blue Moon", value: "song-48", emoji: { name: "🔵" } },
+    { name: "Pancakes", value: "recipe-12", description: "20 minutes" },
+    { name: "Pan Pizza", value: "recipe-48", emoji: { name: "🍕" } },
   ],
 };
 
 export const subcommands = [
   {
-    name: "music",
-    description: "Play music",
+    name: "cookbook",
+    description: "Find and save recipes",
     options: [
       {
         type: ApplicationCommandOptionType.Subcommand,
-        name: "play",
-        description: "Play a song",
+        name: "find",
+        description: "Look up a recipe",
         options: [
           {
             type: ApplicationCommandOptionType.String,
-            name: "song",
-            description: "Which song",
+            name: "dish",
+            description: "Which dish",
             required: true,
           },
         ],
       },
       {
         type: ApplicationCommandOptionType.SubcommandGroup,
-        name: "queue",
-        description: "The songs that play next",
+        name: "favorites",
+        description: "The recipes you saved",
         options: [
           {
             type: ApplicationCommandOptionType.Subcommand,
             name: "clear",
-            description: "Remove all songs",
+            description: "Remove all saved recipes",
           },
         ],
       },

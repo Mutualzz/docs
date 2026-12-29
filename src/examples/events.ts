@@ -84,12 +84,12 @@ export const modalSubmitted: APIModalInteraction["modal"] = {
 
 export const commandTyped: APIAutocompleteInteraction["command"] = {
   id: "7123456789012340009",
-  name: "play",
+  name: "recipe",
   options: [
     {
-      name: "song",
+      name: "dish",
       type: ApplicationCommandOptionType.String,
-      value: "moon",
+      value: "pan",
       focused: true,
     },
   ],
@@ -134,16 +134,16 @@ export const valuesPicked: APICommandInteraction["command"] = {
 export const subcommandUsed: APICommandInteraction["command"] = {
   id: "7123456789012340009",
   type: ApplicationCommandType.Slash,
-  name: "music",
+  name: "cookbook",
   options: [
     {
-      name: "play",
+      name: "find",
       type: ApplicationCommandOptionType.Subcommand,
       options: [
         {
-          name: "song",
+          name: "dish",
           type: ApplicationCommandOptionType.String,
-          value: "moonlight",
+          value: "pancakes",
         },
       ],
     },
