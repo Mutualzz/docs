@@ -3,10 +3,9 @@ title: Errors and rate limits
 description: What the status codes mean, how fast your bot can be, and how to try again.
 ---
 
-import { Code } from "@astrojs/starlight/components";
+import BotCode from "../../components/BotCode.astro";
 import Example from "../../components/Example.astro";
 import * as spaces from "../../examples/spaces";
-import retryCode from "../../examples/retry.js?raw";
 
 This page is about the REST API. The gateway has its own [limits](/gateway/#limits) and [close codes](/gateway/#close-codes).
 
@@ -31,7 +30,7 @@ When something goes wrong, you get a status of `400` or higher and a body that s
 
 If you get "Bots can't use this endpoint", the address is either misspelled or only meant for people.
 
-Show the `message` in your logs, not in the chat. People can't do much with it.
+Log the `message` instead of posting it in the chat.
 
 ## Rate limits
 
@@ -56,7 +55,7 @@ Every address has its own limit. It counts for your bot, across all places where
 | Register commands                           | 10 per minute, or 30 per minute for one space |
 | Change the name or avatar                   | 5 per minute                                  |
 
-These can change. Don't build them into your code. Read the headers of the answers instead:
+These limits can change, so read them from the response headers:
 
 | Header                | What it is                                    |
 | --------------------- | --------------------------------------------- |
@@ -73,11 +72,11 @@ If a channel has slow mode, you also get `429`, but without `retry-after` and wi
 
 ## Try again on its own
 
-This `request` waits and tries again when your bot is too fast. It replaces the one from [Make your first bot](/getting-started/):
+This `request` waits and tries again when your bot is too fast. It replaces the one from [Your first command](/first-command/#send-requests):
 
-<Code code={retryCode} lang="js" title="bot.mjs" />
+<BotCode file="api.retry" />
 
-It gives up after 3 more tries, so a mistake in your code can't keep it busy forever.
+It gives up after 3 more tries.
 
 :::tip
 If you often get `429`, send less. For example, change one message a few times instead of sending many, and use [events](/gateway/#events) instead of asking again and again.

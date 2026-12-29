@@ -1,0 +1,48 @@
+---
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import { isReference } from "../reference/pages";
+
+const inReference = isReference(Astro.url.pathname);
+const tabs = [
+  { label: "Guide", href: "/", isCurrent: !inReference },
+  { label: "Reference", href: "/reference/", isCurrent: inReference },
+];
+---
+
+<nav class="tabs" aria-label="Sections">
+  {
+    tabs.map(({ label, href, isCurrent }) => (
+      <a href={href} aria-current={isCurrent ? "true" : undefined}>
+        {label}
+      </a>
+    ))
+  }
+</nav>
+
+<Default />
+
+<style>
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--sl-color-hairline-light);
+  }
+
+  a {
+    flex: 1;
+    padding: 0.5rem;
+    border-bottom: 2px solid transparent;
+    color: var(--sl-color-gray-2);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--sl-color-white);
+  }
+
+  a[aria-current] {
+    border-bottom-color: var(--sl-color-text-accent);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+</style>

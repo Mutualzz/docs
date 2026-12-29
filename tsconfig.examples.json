@@ -1,0 +1,12 @@
+{
+  "extends": "./src/examples/tsconfig.bot.json",
+  "compilerOptions": {
+    "erasableSyntaxOnly": false,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@mutualzz/api-types": ["../../packages/api-types/src/index.ts"]
+    }
+  },
+  "include": ["src/examples/bot"]
+}

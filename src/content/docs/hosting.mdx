@@ -1,0 +1,104 @@
+---
+title: Keep your bot online
+description: Handle dropped connections and rate limits, and run your bot on a server.
+---
+
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import BotCode from "../../components/BotCode.astro";
+import dockerfileTypeScript from "../../examples/hosting/typescript.Dockerfile?raw";
+import dockerfileJavaScript from "../../examples/hosting/javascript.Dockerfile?raw";
+import serviceTypeScript from "../../examples/hosting/typescript.service?raw";
+import serviceJavaScript from "../../examples/hosting/javascript.service?raw";
+
+Your bot is online for as long as its program runs. Before you move it to a server, make it handle two things that happen sooner or later.
+
+## Get missed events back
+
+Connections drop now and then. So far, everything that happens until the bot is back is lost. This version continues where it stopped, if it's back within 2 minutes:
+
+<BotCode file="gateway.resume" />
+
+[The gateway](/gateway/#get-missed-events-back) explains how that works.
+
+## Wait when you're too fast
+
+If your bot sends too much, the API answers with status `429` and says how long to wait. This version waits and tries again, up to 3 times:
+
+<BotCode file="api.retry" />
+
+[Rate limits](/errors/#rate-limits) lists how much you can send.
+
+## Pick a place
+
+Any computer that is always on works, like a small rented server or a Raspberry Pi. The bot only opens connections to Mutualzz, so you don't need a domain, and you don't have to open a port.
+
+Run your bot only once per token. If it runs twice, both copies get every event and both answer. To try things out while the real bot is online, create a second application with its own token.
+
+## Run it with systemd
+
+Most Linux servers have systemd. It starts your bot with the server and again after a crash. Copy your project to `/opt/my-bot`, without `node_modules`, and run this in the folder:
+
+```sh
+npm ci --omit=dev
+```
+
+Create a user for the bot, so it can't touch anything else on the server:
+
+```sh
+sudo useradd --system my-bot
+sudo chown my-bot /opt/my-bot/.env
+sudo chmod 600 /opt/my-bot/.env
+```
+
+Then create this file:
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    <Code
+      code={serviceTypeScript}
+      lang="ini"
+      title="/etc/systemd/system/my-bot.service"
+    />
+  </TabItem>
+  <TabItem label="JavaScript">
+    <Code
+      code={serviceJavaScript}
+      lang="ini"
+      title="/etc/systemd/system/my-bot.service"
+    />
+  </TabItem>
+</Tabs>
+
+If `which node` shows another path than `/usr/bin/node`, use that one. Start the bot and look at its output:
+
+```sh
+sudo systemctl enable --now my-bot
+journalctl -u my-bot -f
+```
+
+If the bot stops 5 times within 5 minutes, for example because the token is wrong, systemd stops trying.
+
+After you change the code, run `sudo systemctl restart my-bot`.
+
+## Run it with Docker
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    <Code code={dockerfileTypeScript} lang="dockerfile" title="Dockerfile" />
+  </TabItem>
+  <TabItem label="JavaScript">
+    <Code code={dockerfileJavaScript} lang="dockerfile" title="Dockerfile" />
+  </TabItem>
+</Tabs>
+
+The token doesn't go into the image. Docker reads it from `.env` when the bot starts:
+
+```sh
+docker build -t my-bot .
+docker run -d --name my-bot --restart unless-stopped --env-file .env my-bot
+docker logs -f my-bot
+```
+
+## If your token leaks
+
+Open the **Bot** page of your application and click **Reset Token**. The old token stops working right away and your bot is logged out. Put the new one in `.env` and start the bot again.

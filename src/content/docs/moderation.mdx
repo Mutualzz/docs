@@ -3,7 +3,6 @@ title: Moderation and roles
 description: Time out, kick and ban people, and give or take roles.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import {
   validateMemberBanBody,
   validateMemberTimeoutBody,
@@ -11,20 +10,19 @@ import {
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
 import * as spaces from "../../examples/spaces";
-import timeoutCode from "../../examples/timeout.js?raw";
 
 Your bot needs the right permission for each of these, and its role has to be **above** the highest role of the person. See [role order](/permissions/#role-order).
 
-| To do this | Send | Your bot needs |
-| --- | --- | --- |
-| Time someone out | `PATCH /spaces/{spaceId}/members/{userId}/timeout` | Moderate Members |
-| Kick someone | `POST /spaces/{spaceId}/members/{userId}/kick` | Kick Members |
-| Ban someone | `PUT /spaces/{spaceId}/members/{userId}/ban` | Ban Members |
-| Remove a ban | `DELETE /spaces/{spaceId}/members/{userId}/unban` | Ban Members |
-| See all bans | `GET /spaces/{spaceId}/bans` | Ban Members |
-| See one ban | `GET /spaces/{spaceId}/bans/{userId}` | Ban Members |
-| Give a role | `PUT /spaces/{spaceId}/members/{userId}/roles/{roleId}` | Manage Roles |
-| Take a role | `DELETE /spaces/{spaceId}/members/{userId}/roles/{roleId}` | Manage Roles |
+| To do this       | Send                                                       | Your bot needs   |
+| ---------------- | ---------------------------------------------------------- | ---------------- |
+| Time someone out | `PATCH /spaces/{spaceId}/members/{userId}/timeout`         | Moderate Members |
+| Kick someone     | `POST /spaces/{spaceId}/members/{userId}/kick`             | Kick Members     |
+| Ban someone      | `PUT /spaces/{spaceId}/members/{userId}/ban`               | Ban Members      |
+| Remove a ban     | `DELETE /spaces/{spaceId}/members/{userId}/unban`          | Ban Members      |
+| See all bans     | `GET /spaces/{spaceId}/bans`                               | Ban Members      |
+| See one ban      | `GET /spaces/{spaceId}/bans/{userId}`                      | Ban Members      |
+| Give a role      | `PUT /spaces/{spaceId}/members/{userId}/roles/{roleId}`    | Manage Roles     |
+| Take a role      | `DELETE /spaces/{spaceId}/members/{userId}/roles/{roleId}` | Manage Roles     |
 
 ## Time someone out
 
@@ -40,7 +38,8 @@ Someone who is timed out can still read, but can't write until the time is over.
   title="Timeout"
   schema={validateMemberTimeoutBody}
   about={{
-    timeoutUntil: "When it ends, up to 28 days from now. Send null to end a timeout early.",
+    timeoutUntil:
+      "When it ends, up to 28 days from now. Send null to end a timeout early.",
   }}
 />
 
@@ -58,8 +57,10 @@ Send the request without a body. The person can come back with an invite.
   title="Ban"
   schema={validateMemberBanBody}
   about={{
-    reason: "Why, up to 512 characters. It has to be there, but it can be empty.",
-    deleteMessageTimeframe: "Deletes the messages they sent in the last so many seconds, up to 604800 (7 days). 0 deletes nothing and -1 deletes everything they ever wrote in the space.",
+    reason:
+      "Why, up to 512 characters. It has to be there, but it can be empty.",
+    deleteMessageTimeframe:
+      "Deletes the messages they sent in the last so many seconds, up to 604800 (7 days). 0 deletes nothing and -1 deletes everything they ever wrote in the space.",
   }}
 />
 
@@ -85,20 +86,12 @@ Headers can't hold every character, which is why the text goes through `encodeUR
 
 ## Example
 
-This adds `/timeout` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
-
-<Code code={timeoutCode} lang="js" title="bot.mjs" />
-
-`defaultPermissions` is important here. `2048` is **Moderate Members**, so only people who could time someone out themselves see the command. Without it, everyone could use your bot to do it.
-
-:::caution
-Mutualzz checks the role order of your bot, not of the person who used the command. If your bot's role is high up, a moderator could use it on people above them. If that matters in your space, check it in your code first.
-:::
+[Working with permissions](/bot-permissions/) builds a `/timeout` command that only moderators can use, and that says what is wrong when your bot can't do it.
 
 ## When it doesn't work
 
-| Status | Why |
-| --- | --- |
-| `400` | A value isn't allowed, or you tried to kick or ban the owner of the space. |
-| `403` | Your bot is missing the permission, its role isn't high enough, or the person can't be timed out because they own the space or are an administrator. |
-| `404` | The person isn't in the space, or the role or ban doesn't exist. |
+| Status | Why                                                                                                                                                  |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | A value isn't allowed, or you tried to kick or ban the owner of the space.                                                                           |
+| `403`  | Your bot is missing the permission, its role isn't high enough, or the person can't be timed out because they own the space or are an administrator. |
+| `404`  | The person isn't in the space, or the role or ban doesn't exist.                                                                                     |

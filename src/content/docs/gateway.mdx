@@ -3,21 +3,20 @@ title: The gateway
 description: Log in, stay connected, get missed events back, and every event a bot gets.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import {
   gatewayIdentifyPayload,
   gatewayRequestSpaceMembersPayload,
   gatewayResumePayload,
   gatewayTypingStartPayload,
 } from "@mutualzz/validators";
+import BotCode from "../../components/BotCode.astro";
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
 import * as gateway from "../../examples/gateway";
-import resumeCode from "../../examples/resume.js?raw";
 
-The gateway is a WebSocket that tells your bot what happens: someone sends a message, uses a command or joins a space. Your bot does things through the REST API, and hears about things here.
+The gateway is a WebSocket that tells your bot what happens: someone sends a message, uses a command or joins a space. To do something itself, your bot uses the REST API.
 
-If you only want a working bot, start with [Make your first bot](/getting-started/). This page explains what its code does and how to make it miss nothing.
+If you only want a working bot, start with [Set up your bot](/getting-started/). This page explains what its code does and how to get missed events back.
 
 ## Connect
 
@@ -29,7 +28,7 @@ wss://gateway.mutualzz.com/?encoding=json&compress=none
 
 Send a `user-agent` header, or the gateway closes the connection.
 
-With this address, every message is plain JSON text. That's the easiest way to start. Bots that get a lot of events can save traffic with [compression](#encoding-and-compression).
+With this address, every message is plain JSON text. Bots that get a lot of events can save traffic with [compression](#encoding-and-compression).
 
 ## Messages
 
@@ -122,9 +121,9 @@ If it's too late, you get opcode `5` and the connection closes with code `4001`.
 While your bot resumes, a new event can arrive before the missed ones, and an event can arrive twice. If doing something twice would be a problem, remember the ids you already handled.
 :::
 
-This `connect` function does all of that. It replaces the one from [Make your first bot](/getting-started/):
+This `connect` function does all of that. It replaces the one from [Set up your bot](/getting-started/#connect):
 
-<Code code={resumeCode} lang="js" title="bot.mjs" />
+<BotCode file="gateway.resume" />
 
 ## Events
 

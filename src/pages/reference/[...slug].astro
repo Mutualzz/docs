@@ -1,0 +1,80 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import FlagsContent from "../../components/reference/FlagsContent.astro";
+import GatewayContent from "../../components/reference/GatewayContent.astro";
+import LimitsContent from "../../components/reference/LimitsContent.astro";
+import ObjectEntry from "../../components/reference/ObjectEntry.astro";
+import OverviewContent from "../../components/reference/OverviewContent.astro";
+import RouteEntry from "../../components/reference/RouteEntry.astro";
+import {
+  entriesBySlug,
+  events,
+  flags,
+  routesBySlug,
+} from "../../reference/content";
+import {
+  flagsPage,
+  limitsPage,
+  objectPages,
+  routePages,
+} from "../../reference/pages";
+
+export const getStaticPaths = () =>
+  [
+    {
+      slug: undefined,
+      title: "API reference",
+      description: "Every route, event and object a bot can use.",
+    },
+    flagsPage,
+    limitsPage,
+    ...routePages,
+    ...objectPages,
+  ].map(({ slug, title, description }) => ({
+    params: { slug },
+    props: { title, description },
+  }));
+
+const { slug } = Astro.params;
+const { title, description } = Astro.props;
+const routes = routesBySlug.get(slug ?? "") ?? [];
+const entries = entriesBySlug.get(slug ?? "") ?? [];
+
+const heading = (depth: number, id: string, text: string) => ({
+  depth,
+  slug: id,
+  text,
+});
+
+const headings = [
+  ...(slug === undefined
+    ? [
+        heading(2, "routes", "Routes"),
+        heading(2, "gateway", "Gateway"),
+        heading(2, "ids", "IDs"),
+      ]
+    : []),
+  ...(slug === flagsPage.slug
+    ? flags.map((group) => heading(2, group.id, group.title))
+    : []),
+  ...(slug === "gateway"
+    ? [
+        heading(2, "opcodes", "Opcodes"),
+        heading(2, "close-codes", "Close codes"),
+        heading(2, "events", "Events"),
+        ...events.map(({ id, name }) => heading(3, id, name)),
+      ]
+    : []),
+  ...routes.map((route) => heading(2, route.id, route.title)),
+  ...entries.map(({ id, name }) => heading(2, id, name)),
+];
+---
+
+<StarlightPage frontmatter={{ title, description }} headings={headings}>
+  {slug === undefined && <OverviewContent />}
+  {slug === flagsPage.slug && <FlagsContent />}
+  {slug === limitsPage.slug && <LimitsContent />}
+  {slug === "gateway" && <GatewayContent />}
+  {routes.map((route) => <RouteEntry route={route} />)}
+  {entries.map((entry) => <ObjectEntry entry={entry} />)}
+</StarlightPage>

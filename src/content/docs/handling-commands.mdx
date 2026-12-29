@@ -1,0 +1,59 @@
+---
+title: Handling commands
+description: Give each command its own file, read options and deal with errors.
+---
+
+import BotCode from "../../components/BotCode.astro";
+
+With one command, everything fits in one file. Before you add more, split them up:
+
+```txt
+src/
+  api
+  gateway
+  index
+  interactions
+  command          only in TypeScript
+  commands/
+    index
+    ping
+    roll
+```
+
+## What a command is
+
+Each command has two parts: `data` is what you register, and `run` is what happens when someone uses it.
+
+<BotCode file="command.first" />
+
+These two functions save you from writing the same thing in every command:
+
+<BotCode file="interactions.first" />
+
+`readOptions` turns the list of options into an object, so you can write `options.sides`. It leaves out options that nobody filled in. If you use [subcommands](/commands/slash-commands/#subcommands) or options with [several values](/commands/slash-commands/#several-values), take the function from there instead.
+
+## The commands
+
+<BotCode file="commands/ping" />
+
+`/roll` has an option. The app checks that people enter a whole number between 2 and 100, so your bot doesn't have to:
+
+<BotCode file="commands/roll" />
+
+[Slash commands](/commands/slash-commands/#options) has every type of option.
+
+Put all commands in one list:
+
+<BotCode file="commands/index" />
+
+## Find the right one
+
+Replace `src/index` with:
+
+<BotCode file="index.commands" />
+
+If a command fails, the error goes to your terminal and the person sees "Something went wrong." `MessageFlags.Ephemeral` makes that reply visible only to them.
+
+To add a command from now on, make a file for it and add it to the list.
+
+Next, [add buttons and modals](/buttons-and-modals/).

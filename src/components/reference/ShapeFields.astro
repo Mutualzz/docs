@@ -1,0 +1,88 @@
+---
+import type { Shape } from "../../reference/shapes";
+import InlineText from "./InlineText.astro";
+import TypeText from "./TypeText.astro";
+
+interface Props {
+  title: string;
+  shape: Shape;
+}
+
+const { title, shape } = Astro.props;
+const tables = shape.tables.filter((fields) => fields.length > 0);
+---
+
+{
+  tables.map((fields, index) => {
+    const isDescribed = fields.some(
+      ({ description }) => description.length > 0,
+    );
+    return (
+      <>
+        {index > 0 && <p>Or:</p>}
+        <table aria-label={title}>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Type</th>
+              {isDescribed && <th scope="col">What it does</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map(({ name, optional, type, description }) => (
+              <tr>
+                <td>
+                  <code>{name}</code>
+                  {optional && <span class="note">Optional</span>}
+                </td>
+                <td>
+                  <TypeText parts={type} />
+                </td>
+                {isDescribed && (
+                  <td class="description">
+                    {description.map((text) => (
+                      <span class="line">
+                        <InlineText text={text} />
+                      </span>
+                    ))}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  })
+}
+
+{
+  shape.oneOf.length > 0 && (
+    <>
+      <p>{tables.length > 0 ? "And the fields of one of these:" : "One of:"}</p>
+      <ul>
+        {shape.oneOf.map((name) => (
+          <li>
+            <TypeText parts={[{ text: name, type: name }]} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+<style>
+  .description {
+    min-width: 14rem;
+  }
+
+  .note,
+  .line {
+    display: block;
+  }
+
+  .note {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+</style>

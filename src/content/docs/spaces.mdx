@@ -8,21 +8,21 @@ import * as spaces from "../../examples/spaces";
 
 Your bot can look up everything in the spaces it's in. It doesn't need extra permissions for that, but to see a channel it has to be able to view it.
 
-## Which way to use
+## Requests and events
 
-Most of the time you don't have to ask at all. The [`READY` event](/gateway/#log-in) has your bot's spaces with their channels and roles, and [events](/gateway/#events) tell you what changes after that.
+You rarely need these requests. The [`READY` event](/gateway/#log-in) has your bot's spaces with their channels and roles, and [events](/gateway/#events) tell you what changes after that.
 
-Use the requests on this page when you need one thing right now, for example the roles of a space before you give one to someone.
+They help when you need one thing right now, for example the roles of a space before you give one to someone.
 
-| To get this | Send |
-| --- | --- |
-| The spaces your bot is in | `GET /spaces` |
-| One space | `GET /spaces/{spaceId}` |
-| All roles, lowest first | `GET /spaces/{spaceId}/roles` |
-| One role | `GET /spaces/{spaceId}/roles/{roleId}` |
-| Some members | `GET /spaces/{spaceId}/members` |
-| One member | `GET /spaces/{spaceId}/members/{userId}` |
-| One channel or thread | `GET /channels/{channelId}` |
+| To get this               | Send                                     |
+| ------------------------- | ---------------------------------------- |
+| The spaces your bot is in | `GET /spaces`                            |
+| One space                 | `GET /spaces/{spaceId}`                  |
+| All roles, lowest first   | `GET /spaces/{spaceId}/roles`            |
+| One role                  | `GET /spaces/{spaceId}/roles/{roleId}`   |
+| Some members              | `GET /spaces/{spaceId}/members`          |
+| One member                | `GET /spaces/{spaceId}/members/{userId}` |
+| One channel or thread     | `GET /channels/{channelId}`              |
 
 There is no request for all channels of a space. Take them from `READY` and `SPACE_CREATE`.
 
@@ -30,14 +30,14 @@ There is no request for all channels of a space. Take them from `READY` and `SPA
 
 <Example title="A channel, shortened" body={spaces.channel} />
 
-| `type` | What it is |
-| --- | --- |
-| `0` | Text channel |
-| `1` | Voice channel |
-| `2` | Category |
-| `5` | Public thread or forum post |
-| `6` | Private thread |
-| `7` | Forum |
+| `type` | What it is                  |
+| ------ | --------------------------- |
+| `0`    | Text channel                |
+| `1`    | Voice channel               |
+| `2`    | Category                    |
+| `5`    | Public thread or forum post |
+| `6`    | Private thread              |
+| `7`    | Forum                       |
 
 `parentId` is the category of a channel, or the channel that a thread belongs to. `rateLimitPerUser` is the slow mode in seconds, and `0` means it's off.
 

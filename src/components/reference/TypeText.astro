@@ -1,0 +1,16 @@
+---
+import { linkToType } from "../../reference/content";
+import type { TypePart } from "../../reference/shapes";
+
+interface Props {
+  parts: TypePart[];
+}
+---
+
+<code
+  >{
+    Astro.props.parts.map(({ text, type }) =>
+      type ? <a href={linkToType(type)}>{text}</a> : text,
+    )
+  }</code
+>

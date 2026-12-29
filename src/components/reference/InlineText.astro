@@ -1,0 +1,23 @@
+---
+interface Props {
+  text: string;
+}
+
+const PATTERN = /(\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*)/;
+
+const parts = Astro.props.text.split(PATTERN).map((part) => {
+  const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+  if (link) return { text: link[1], href: link[2] };
+  if (part.startsWith("`")) return { text: part.slice(1, -1), isCode: true };
+  if (part.startsWith("**")) return { text: part.slice(2, -2), isBold: true };
+  return { text: part };
+});
+---
+
+{
+  parts.map(({ text, href, isCode, isBold }) => {
+    if (href) return <a href={href}>{text}</a>;
+    if (isCode) return <code>{text}</code>;
+    return isBold ? <strong>{text}</strong> : text;
+  })
+}

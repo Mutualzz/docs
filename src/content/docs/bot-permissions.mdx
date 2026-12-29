@@ -1,0 +1,44 @@
+---
+title: Working with permissions
+description: Choose who can use a command, and tell people when your bot isn't allowed to do something.
+---
+
+import BotCode from "../../components/BotCode.astro";
+
+Two people's permissions matter when someone uses a command: theirs and your bot's. This page adds `/timeout`, which needs both.
+
+## Give your bot the permission
+
+Your bot has only **View Channels** and **Send Messages** so far. To time someone out, it also needs **Moderate Members**, and its role has to be above the highest role of that person.
+
+You already added the bot, so change its role in the settings of your space: turn on **Moderate Members** and move the role up. For spaces that add your bot later, check **Moderate Members** on the **Installation** page.
+
+## The command
+
+<BotCode file="commands/timeout" />
+
+Add it to `src/commands/index` and start the bot again.
+
+### Who can use it
+
+`defaultPermissions` decides who sees the command. Here, only people who can time someone out themselves. Without it, everyone could use your bot to do it. A space can [change this](/commands/slash-commands/#rules-of-a-space) in its settings.
+
+To ask for several permissions, combine them with `|`:
+
+```js
+(PermissionFlags.KickMembers | PermissionFlags.BanMembers).toString();
+```
+
+:::caution
+Mutualzz checks the role order of your bot, not of the person who used the command. If your bot's role is high up, a moderator could use it on people above them. If that matters in your space, check it in your code first.
+:::
+
+### When your bot can't do it
+
+The API answers with status `403` if your bot is missing a permission, if its role is too low, or if the person can't be timed out at all, like the owner of the space. Trying again won't help, so the command says what to check.
+
+All other errors go on to `src/index`, which logs them.
+
+[Permissions](/permissions/) lists what each action needs, and [Moderation and roles](/moderation/) has the other things a moderator bot can do.
+
+Next, [keep your bot online](/hosting/).

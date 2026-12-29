@@ -3,11 +3,10 @@ title: Your bot's profile
 description: Change your bot's name, avatar, banner and bio.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import { validateMeUpdate, validateProfileUpdate } from "@mutualzz/validators";
+import BotCode from "../../components/BotCode.astro";
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
-import avatarCode from "../../examples/avatar.js?raw";
 import * as spaces from "../../examples/spaces";
 
 You can change the name and avatar on the **Bot** page of your application. Your bot can also change them itself, and only your bot can set the rest.
@@ -28,9 +27,9 @@ You get your bot's account back. `GET /@me` returns it without changing anything
 
 ## Avatar
 
-Send the picture as a form to the same address:
+Send the picture as a form to the same address. This uses `request` from [Your first command](/first-command/#send-requests):
 
-<Code code={avatarCode} lang="js" title="avatar.mjs" />
+<BotCode file="avatar" />
 
 Use a PNG, JPEG, WebP or GIF file. To remove the avatar, send `{ "avatar": null }` as JSON.
 

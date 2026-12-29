@@ -1,0 +1,90 @@
+---
+import AnchorHeading from "@astrojs/starlight/components/AnchorHeading.astro";
+import { closeCodes, events, opcodes } from "../../reference/content";
+import InlineText from "./InlineText.astro";
+import ShapeFields from "./ShapeFields.astro";
+import TypeText from "./TypeText.astro";
+---
+
+<p>How to log in and stay connected is in <a href="/gateway/">the guide</a>.</p>
+
+<AnchorHeading level="2" id="opcodes">Opcodes</AnchorHeading>
+
+<table aria-labelledby="opcodes">
+  <thead>
+    <tr>
+      <th scope="col">Opcode</th>
+      <th scope="col">Name</th>
+      <th scope="col">By your bot</th>
+      <th scope="col">Data</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      opcodes.map(({ name, value, direction, data }) => (
+        <tr>
+          <td>
+            <code>{value}</code>
+          </td>
+          <td>{name}</td>
+          <td>{direction}</td>
+          <td>
+            {name === "Dispatch" ? (
+              <a href="#events">One of the events</a>
+            ) : (
+              data && <TypeText parts={data} />
+            )}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<AnchorHeading level="2" id="close-codes">Close codes</AnchorHeading>
+
+<p>What to do about each one is in <a href="/gateway/#close-codes">the guide</a>.</p>
+
+<table aria-labelledby="close-codes">
+  <thead>
+    <tr>
+      <th scope="col">Code</th>
+      <th scope="col">Name</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      closeCodes.map(({ name, value }) => (
+        <tr>
+          <td>
+            <code>{value}</code>
+          </td>
+          <td>{name}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<AnchorHeading level="2" id="events">Events</AnchorHeading>
+
+{
+  events.map(({ id, name, description, type, shape }) => (
+    <>
+      <AnchorHeading level="3" id={id}>
+        {name}
+      </AnchorHeading>
+      {description.map((text) => (
+        <p>
+          <InlineText text={text} />
+        </p>
+      ))}
+      {type && (
+        <p>
+          <strong>Data:</strong> <TypeText parts={type} />
+        </p>
+      )}
+      <ShapeFields title={name} shape={shape} />
+    </>
+  ))
+}

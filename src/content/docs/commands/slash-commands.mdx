@@ -3,7 +3,6 @@ title: Slash commands
 description: Register commands, add options and choose who can use them.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import {
   ApplicationCommandType,
   ApplicationCommandOptionType,
@@ -20,6 +19,7 @@ import {
   validateAutocompleteChoices,
   validateMessageBodyPut,
 } from "@mutualzz/validators";
+import BotCode from "../../../components/BotCode.astro";
 import Example from "../../../components/Example.astro";
 import FieldTable from "../../../components/FieldTable.astro";
 import {
@@ -37,10 +37,7 @@ import {
   subcommandUsed,
   valuesPicked,
 } from "../../../examples/events";
-import playCode from "../../../examples/play.js?raw";
 import { emoji } from "../../../util/about";
-import readCommandCode from "../../../examples/readCommand.js?raw";
-import rollCode from "../../../examples/roll.js?raw";
 
 export const shared = {
   name: true,
@@ -88,10 +85,9 @@ Commands can also be in the right-click menu. See [User and message commands](/c
   schema={validateApplicationCommands}
 />
 
-- **The list replaces the old one.** Commands that you leave out are deleted, so always send all of them.
+- The list replaces the old one. Commands that you leave out are deleted, so always send all of them.
 - You can have up to {MAX_APPLICATION_COMMANDS} slash commands. Each name can be used once.
 - You can send the list each time your bot starts, up to 10 times a minute.
-- Apps that are already open can show the old commands for up to 30 seconds.
 
 Use `GET` with the same address to see what is registered.
 
@@ -304,12 +300,12 @@ Send your suggestions within 3 seconds:
 You can send up to 25 choices, with the same fields as other [choices](#choices). If nothing matches, send an empty list. The values have to match the type of the option. You can answer each event once, and only with choices.
 
 :::caution
-Suggestions are only a help. People can still enter something else, so check the value when they use the command.
+People can still enter something that you didn't suggest, so check the value when they use the command.
 :::
 
-This adds `/play` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+This is a `/play` command for the bot from [Buttons and modals](/buttons-and-modals/). Add it to the list in `src/commands/index`:
 
-<Code code={playCode} lang="js" title="bot.mjs" />
+<BotCode file="commands/play" />
 
 ## Subcommands
 
@@ -361,7 +357,7 @@ With a group, the group is the only entry, and the subcommand is inside the grou
 
 This function turns all three shapes into one:
 
-<Code code={readCommandCode} lang="js" title="bot.mjs" />
+<BotCode file="readCommand" />
 
 For `/music play song:moonlight`, it gives you `{ name: "music play", options: { song: "moonlight" } }`.
 
@@ -377,9 +373,7 @@ Options that the person left empty aren't in the list. The event also has the `u
 
 ## Example
 
-This adds `/roll` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
-
-<Code code={rollCode} lang="js" title="bot.mjs" />
+[Handling commands](/handling-commands/) builds a `/roll` command with an option.
 
 ## Translations
 
@@ -392,9 +386,9 @@ People can see your commands in the language of their app. Add `nameLocalization
 />
 
 - The languages are {COMMAND_LOCALES.map((locale, index) => (
-    <>
+  <>
   {index > 0 && ", "}
-  <code>{locale}</code>
+    <code>{locale}</code>
     </>
 ))}.
 - Translated names follow the same rules as the original ones, and they have to be different within each language.
@@ -451,7 +445,7 @@ People with the **Manage Space** permission can choose who uses your commands, a
 - A rule for a single command comes before the ones for all commands. A rule for a member comes before their roles, and roles come before **@everyone**.
 - The owner and people with the **Administrator** permission can always use every command.
 
-Your bot can't read or change these rules, and it doesn't need to. Someone who isn't allowed to use a command doesn't see it, and your bot never gets it from them. The rules stay when you register a command again under the same name, and they're gone when you delete the command or your bot leaves the space.
+Your bot can't read or change these rules. Someone who isn't allowed to use a command doesn't see it, and your bot never gets it from them. The rules stay when you register a command again under the same name, and they're gone when you delete the command or your bot leaves the space.
 
 ## NSFW commands
 
@@ -469,7 +463,7 @@ Set `confirm` to `true` for commands that are hard to undo, like deleting many m
   schema={validateApplicationCommands}
 />
 
-The app asks this question, not the server. Use `defaultPermissions` to decide who can use a command.
+Only the app asks this, so the server doesn't check it. Use `defaultPermissions` to decide who can use a command.
 
 ## Cooldowns
 

@@ -1,0 +1,48 @@
+---
+import AnchorHeading from "@astrojs/starlight/components/AnchorHeading.astro";
+import { Code } from "@astrojs/starlight/components";
+import { readText } from "../../reference/content";
+import { pageLink, routePages } from "../../reference/pages";
+---
+
+<p>
+  Every route, event and object a bot can use. If you haven't made a bot yet,
+  start with <a href="/getting-started/">Set up your bot</a>.
+</p>
+
+<AnchorHeading level="2" id="routes">Routes</AnchorHeading>
+
+<p>All routes start with this address:</p>
+
+<Code code={readText("APIBaseURL")} lang="text" frame="none" />
+
+<p>Send your token with every request:</p>
+
+<Code code="authorization: Bot YOUR_TOKEN" lang="text" frame="none" />
+
+<ul>
+  {
+    routePages.map(({ slug, title, description }) => (
+      <li>
+        <a href={pageLink(slug)}>{title}</a>: {description}
+      </li>
+    ))
+  }
+</ul>
+
+<p>What goes wrong and why is in <a href="/errors/">Errors and rate limits</a>.</p>
+
+<AnchorHeading level="2" id="gateway">Gateway</AnchorHeading>
+
+<Code code={readText("GatewayURL")} lang="text" frame="none" />
+
+<p>
+  The gateway sends the <a href={`${pageLink("gateway")}#events`}>events</a>.
+</p>
+
+<AnchorHeading level="2" id="ids">IDs</AnchorHeading>
+
+<p>
+  IDs have the type <code>Snowflake</code>. They are whole numbers sent as text,
+  because they are too big for a normal number in JavaScript. Keep them as text.
+</p>

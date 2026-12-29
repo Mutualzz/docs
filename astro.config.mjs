@@ -1,5 +1,6 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import { referenceSidebar } from "./src/reference/pages.ts";
 
 export default defineConfig({
   site: "https://docs.mutualzz.com",
@@ -13,40 +14,58 @@ export default defineConfig({
       logo: { src: "./src/assets/logo.png", alt: "" },
       favicon: "/favicon.png",
       customCss: ["./src/styles/theme.css"],
+      components: { Sidebar: "./src/components/Sidebar.astro" },
+      routeMiddleware: "./src/routeData.ts",
       sidebar: [
         {
-          label: "Start here",
+          label: "Guide",
           items: [
-            "index",
-            "getting-started",
-            "invite-links",
-            "profile",
-            "gateway",
-            "permissions",
-            "errors",
+            {
+              label: "Make a bot",
+              items: [
+                "index",
+                "getting-started",
+                "first-command",
+                "handling-commands",
+                "buttons-and-modals",
+                "bot-permissions",
+                "hosting",
+              ],
+            },
+            {
+              label: "Basics",
+              items: [
+                "gateway",
+                "permissions",
+                "errors",
+                "invite-links",
+                "profile",
+              ],
+            },
+            {
+              label: "Messages and threads",
+              items: ["messages", "threads"],
+            },
+            {
+              label: "Spaces",
+              items: ["spaces", "moderation"],
+            },
+            {
+              label: "Commands",
+              items: ["commands/slash-commands", "commands/menu-commands"],
+            },
+            {
+              label: "Components",
+              items: [
+                "components/overview",
+                "components/buttons",
+                "components/menus",
+                "components/modals",
+              ],
+            },
           ],
         },
-        {
-          label: "Messages and threads",
-          items: ["messages", "threads"],
-        },
-        {
-          label: "Spaces",
-          items: ["spaces", "moderation"],
-        },
-        {
-          label: "Commands",
-          items: ["commands/slash-commands", "commands/menu-commands"],
-        },
-        {
-          label: "Components",
-          items: [
-            "components/overview",
-            "components/buttons",
-            "components/menus",
-            "components/modals",
-          ],
-        },
+        { label: "Reference", items: referenceSidebar },
       ],
     }),
   ],

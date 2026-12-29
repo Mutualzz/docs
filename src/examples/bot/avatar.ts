@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { Routes } from "@mutualzz/api-types";
+import { request } from "./api.ts";
 
 const form = new FormData();
 form.append(
@@ -7,11 +9,4 @@ form.append(
   "avatar.png",
 );
 
-await fetch("https://api.mutualzz.com/@me", {
-  method: "PATCH",
-  headers: {
-    authorization: `Bot ${process.env.BOT_TOKEN}`,
-    "user-agent": "my-first-bot",
-  },
-  body: form,
-});
+await request("PATCH", Routes.currentUser(), form);

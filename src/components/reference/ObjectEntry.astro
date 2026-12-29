@@ -1,0 +1,61 @@
+---
+import AnchorHeading from "@astrojs/starlight/components/AnchorHeading.astro";
+import type { ObjectEntry } from "../../reference/content";
+import ShapeFields from "./ShapeFields.astro";
+import TypeText from "./TypeText.astro";
+
+interface Props {
+  entry: ObjectEntry;
+}
+
+const { id, name, shape, type, values, list } = Astro.props.entry;
+---
+
+<AnchorHeading level="2" id={id}>{name}</AnchorHeading>
+
+<ShapeFields title={name} shape={shape} />
+
+{
+  type && (
+    <p>
+      <TypeText parts={type} />
+    </p>
+  )
+}
+
+{
+  list && (
+    <p>
+      One of{" "}
+      {list.map((value, index) => (
+        <>
+          {index > 0 && ", "}
+          <code>{value}</code>
+        </>
+      ))}
+    </p>
+  )
+}
+
+{
+  values && (
+    <table aria-label={name}>
+      <thead>
+        <tr>
+          <th scope="col">Value</th>
+          <th scope="col">Name</th>
+        </tr>
+      </thead>
+      <tbody>
+        {values.map((entry) => (
+          <tr>
+            <td>
+              <code>{entry.value}</code>
+            </td>
+            <td>{entry.name}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

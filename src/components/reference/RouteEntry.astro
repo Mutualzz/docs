@@ -1,0 +1,66 @@
+---
+import AnchorHeading from "@astrojs/starlight/components/AnchorHeading.astro";
+import { Code } from "@astrojs/starlight/components";
+import type { Route } from "../../reference/content";
+import InlineText from "./InlineText.astro";
+import ShapeFields from "./ShapeFields.astro";
+import TypeText from "./TypeText.astro";
+
+interface Props {
+  route: Route;
+}
+
+const { route } = Astro.props;
+const { id, title, method, path, guide, notes, query, body, bodyType, result } =
+  route;
+---
+
+<AnchorHeading level="2" id={id}>{title}</AnchorHeading>
+
+<Code code={`${method} ${path}`} lang="text" frame="none" />
+
+{
+  guide && (
+    <p>
+      In the guide: <a href={guide.href}>{guide.title}</a>
+    </p>
+  )
+}
+
+{
+  query && (
+    <>
+      <p>
+        <strong>In the address, after the ?</strong>
+      </p>
+      <ShapeFields title={`${title}, address`} shape={query} />
+    </>
+  )
+}
+
+{
+  body && (
+    <>
+      <p>
+        <strong>Body</strong>
+      </p>
+      {notes.map((note) => (
+        <p>
+          <InlineText text={note} />
+        </p>
+      ))}
+      {bodyType ? (
+        <p>
+          <TypeText parts={bodyType} />
+        </p>
+      ) : (
+        <ShapeFields title={`${title}, body`} shape={body} />
+      )}
+    </>
+  )
+}
+
+<p>
+  <strong>Answer:</strong>{" "}
+  {result ? <TypeText parts={result} /> : "no body"}
+</p>

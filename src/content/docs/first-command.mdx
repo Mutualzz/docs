@@ -1,0 +1,40 @@
+---
+title: Your first command
+description: Register a slash command and answer it.
+---
+
+import BotCode from "../../components/BotCode.astro";
+
+This page continues the bot from [Set up your bot](/getting-started/) and makes it answer `/ping`.
+
+## Send requests
+
+To do something, a bot sends a request to the REST API. This function adds the token and turns errors into a `RequestError`:
+
+<BotCode file="api" />
+
+It also takes a `FormData`, which you need for [files](/messages/#send-files).
+
+## Register and answer
+
+Replace `src/index` with:
+
+<BotCode file="index.ping" />
+
+When the bot is ready, it sends its list of commands. The list replaces the old one, so always send all of them.
+
+When someone uses a command, the bot gets an `INTERACTION_CREATE` event. Its `token` is only for this one interaction, and the bot uses it to reply. You have 3 seconds for the first answer. If you need longer, [say so first](/components/overview/#answer-later).
+
+Start the bot again and type `/ping` in your space.
+
+:::note
+`READY` can arrive more than once, because the bot logs in again when it loses the connection. Sending the same commands twice does no harm.
+:::
+
+## Reading messages
+
+You don't need to read messages for commands, buttons, menus and modals.
+
+By default, a bot sees the text of a message only when the message mentions it or when the bot wrote it. To read every message in the channels it can view, turn on **Read Message Content** on the **Bot** page. See [Answer a message](/messages/#answer-a-message).
+
+Next, [give each command its own file](/handling-commands/).

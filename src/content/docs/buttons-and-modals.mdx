@@ -1,0 +1,46 @@
+---
+title: Buttons and modals
+description: Put a button on a message, change the message, and ask for text in a window.
+---
+
+import BotCode from "../../components/BotCode.astro";
+
+This page adds two commands to the bot: `/coin` has a button that flips again, and `/feedback` opens a window with a text field.
+
+## Who gets the click
+
+When someone clicks a button or sends a modal, you get an `INTERACTION_CREATE` event with the `customId` that you gave it. The bot has to know which command it belongs to. An easy way is to start each `customId` with the name of the command, like `coin:again`.
+
+A command can now have more than `run`:
+
+<BotCode file="command" />
+
+Replace `src/index` with this. It picks the function that fits the interaction:
+
+<BotCode file="index" />
+
+`autocomplete` is for options that [suggest values](/commands/slash-commands/#autocomplete) while people type.
+
+Changing a message and opening a modal are two more ways to answer. Add them to `src/interactions`:
+
+<BotCode file="interactions" />
+
+## A button
+
+<BotCode file="commands/coin" />
+
+`components` is a list of rows, and this message has one row with one button. `component` runs when someone clicks it, and changes the message instead of sending a new one.
+
+Everyone who sees the message can click the button. If only one person should, compare `interaction.user.id` with the ID of that person. You can put the ID in the `customId`, like `coin:again:123`.
+
+## A modal
+
+<BotCode file="commands/feedback" />
+
+Opening the modal is the answer to the command. When someone sends it, you get a new interaction, with its own 3 seconds. If they close the window, nothing arrives.
+
+Add both commands to `src/commands/index` and start the bot again.
+
+There is more to use: [menus and pickers](/components/menus/) on messages, and [other fields](/components/modals/) in modals.
+
+Next, [work with permissions](/bot-permissions/).

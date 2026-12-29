@@ -1,0 +1,30 @@
+---
+import { limits } from "../../reference/content";
+---
+
+<p>
+  How many requests you can send is in <a href="/errors/#rate-limits"
+    >Rate limits</a
+  >.
+</p>
+
+<table aria-label="Limits">
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Limit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      limits.map(({ name, value }) => (
+        <tr>
+          <td>
+            <code>{name}</code>
+          </td>
+          <td>{value}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

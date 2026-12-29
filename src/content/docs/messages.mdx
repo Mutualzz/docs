@@ -3,16 +3,14 @@ title: Messages
 description: Send, read, edit and delete messages, add files, reactions and pins.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import {
   validateMessageBodyPatch,
   validateMessageBodyPut,
   validateReactionEmojiBody,
 } from "@mutualzz/validators";
+import BotCode from "../../components/BotCode.astro";
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
-import fileCode from "../../examples/file.js?raw";
-import mentionCode from "../../examples/mention.js?raw";
 import * as messages from "../../examples/messages";
 
 This page is about messages that your bot sends on its own. To answer a command or a button, [reply to the interaction](/components/overview/#answering) instead.
@@ -42,10 +40,14 @@ You get the new message back, with status `201`. Keep its `id` if you want to ch
   })}
   about={{
     content: "The text. See [Formatting](#formatting).",
-    repliedToId: "The message to [reply to](#reply-to-a-message). It has to be in the same channel.",
-    mentionReply: "Whether the person you reply to gets mentioned. They do unless you send false.",
-    expressionIds: "The IDs of up to 3 stickers. Stickers from other spaces need the Use External Stickers permission.",
-    nonce: "A whole number as text that you make up. If you send the same one twice in a channel, no second message is sent and you get the first one back.",
+    repliedToId:
+      "The message to [reply to](#reply-to-a-message). It has to be in the same channel.",
+    mentionReply:
+      "Whether the person you reply to gets mentioned. They do unless you send false.",
+    expressionIds:
+      "The IDs of up to 3 stickers. Stickers from other spaces need the Use External Stickers permission.",
+    nonce:
+      "A whole number as text that you make up. If you send the same one twice in a channel, no second message is sent and you get the first one back.",
   }}
 />
 
@@ -55,32 +57,32 @@ You can send messages in text channels, voice channels and threads. A new post i
 
 ## Formatting
 
-| You write | People see |
-| --- | --- |
-| `**bold**` | Bold text |
-| `*italic*` or `_italic_` | Italic text |
-| `__underline__` | Underlined text |
-| `~~strike~~` | Crossed out text |
-| `\|\|spoiler\|\|` | Text that is hidden until someone clicks it |
-| `` `code` `` | Code |
-| `# Title` | A heading |
-| `-# small` | Small text |
-| `> quote` | A quote |
-| `- item` or `1. item` | A list |
-| `[text](https://mutualzz.com)` | A link |
+| You write                      | People see                                  |
+| ------------------------------ | ------------------------------------------- |
+| `**bold**`                     | Bold text                                   |
+| `*italic*` or `_italic_`       | Italic text                                 |
+| `__underline__`                | Underlined text                             |
+| `~~strike~~`                   | Crossed out text                            |
+| `\|\|spoiler\|\|`              | Text that is hidden until someone clicks it |
+| `` `code` ``                   | Code                                        |
+| `# Title`                      | A heading                                   |
+| `-# small`                     | Small text                                  |
+| `> quote`                      | A quote                                     |
+| `- item` or `1. item`          | A list                                      |
+| `[text](https://mutualzz.com)` | A link                                      |
 
 Put a code block between lines with three backticks. To show a character like `*` as it is, put a `\` in front of it.
 
 These parts turn into something people can click or read:
 
-| You write | People see |
-| --- | --- |
-| `<@userId>` | A mention of a person |
-| `<@&roleId>` | A mention of a role |
-| `<#channelId>` | A link to a channel |
+| You write           | People see                                                                     |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `<@userId>`         | A mention of a person                                                          |
+| `<@&roleId>`        | A mention of a role                                                            |
+| `<#channelId>`      | A link to a channel                                                            |
 | `</name:commandId>` | A [command](/commands/slash-commands/#link-to-a-command) that people can click |
-| `<:name:emojiId>` | A custom emoji |
-| `<t:1798450000:R>` | A time in their own time zone and language |
+| `<:name:emojiId>`   | A custom emoji                                                                 |
+| `<t:1798450000:R>`  | A time in their own time zone and language                                     |
 
 For times, use the number of seconds since 1970. The letter at the end picks the look: `t` or `T` for the time, `d` or `D` for the date, `f` or `F` for both, and `R` for something like "in 5 minutes".
 
@@ -106,32 +108,46 @@ Your bot gets a `MESSAGE_CREATE` event for every message in the channels it can 
 
 <Example title="A message, shortened" body={messages.received} />
 
-| Field | What it is |
-| --- | --- |
-| `type` | `0` for a normal message, `1` for a reply. |
-| `authorId` | Who wrote it. `author` has their profile. |
-| `content` | The text. |
-| `mentions` | Who was mentioned. The `type` is `user`, `role`, `everyone` or `here`. |
-| `repliedToId` | The message it replies to. |
-| `attachments` | The files, with a `filename`, `size`, `contentType` and `url`. |
-| `components` | The [rows](/components/overview/#rows) of buttons and menus. |
-| `edited` | Whether it was edited. |
+| Field         | What it is                                                             |
+| ------------- | ---------------------------------------------------------------------- |
+| `type`        | `0` for a normal message, `1` for a reply.                             |
+| `authorId`    | Who wrote it. `author` has their profile.                              |
+| `content`     | The text.                                                              |
+| `mentions`    | Who was mentioned. The `type` is `user`, `role`, `everyone` or `here`. |
+| `repliedToId` | The message it replies to.                                             |
+| `attachments` | The files, with a `filename`, `size`, `contentType` and `url`.         |
+| `components`  | The [rows](/components/overview/#rows) of buttons and menus.           |
+| `edited`      | Whether it was edited.                                                 |
 
 Other types are notices, not something a person wrote: `5` when a message was pinned, `6` when someone joined and `7` for an AutoMod alert.
 
 Without **Read Message Content**, the text is empty unless the message mentions your bot. See [Hidden message text](/gateway/#hidden-message-text).
 
-This makes [your first bot](/getting-started/) reply when someone mentions it. Replace `handlers` in `bot.mjs` with:
+This function makes [your bot](/first-command/) reply when someone mentions it:
 
-<Code code={mentionCode} lang="js" title="bot.mjs" />
+<BotCode file="mentions" />
 
-It skips its own messages, and it doesn't mention anyone. Without that, two bots that answer mentions could keep answering each other forever.
+Import it in `src/index`, remember the ID of your bot and add the event next to the ones you have:
+
+```js
+let botId = "";
+
+connect({
+  READY: async ({ applicationId, user }) => {
+    botId = user.id;
+    // what you already have
+  },
+  MESSAGE_CREATE: (message) => answerMention(message, botId),
+});
+```
+
+It skips its own messages and doesn't mention anyone, so two bots like this can't keep answering each other.
 
 ## Send files
 
 Send the message as a form (`multipart/form-data`) instead of JSON. Add each file as `attachments`. The other fields go into the same form:
 
-<Code code={fileCode} lang="js" title="Send a file" />
+<BotCode file="files" />
 
 Then, for example:
 
@@ -152,12 +168,12 @@ You can't add or remove files when you edit a message.
 
 `GET /channels/{channelId}/messages` returns the newest messages, newest first. Add these to the address to get others:
 
-| Parameter | What you get |
-| --- | --- |
-| `limit` | How many messages: 1-100, or 50 if you leave it out. |
-| `before` | Messages older than this message ID, newest first. |
-| `after` | This message and newer ones, **oldest first**. |
-| `around` | This message with the ones before and after it, oldest first. |
+| Parameter | What you get                                                  |
+| --------- | ------------------------------------------------------------- |
+| `limit`   | How many messages: 1-100, or 50 if you leave it out.          |
+| `before`  | Messages older than this message ID, newest first.            |
+| `after`   | This message and newer ones, **oldest first**.                |
+| `around`  | This message with the ones before and after it, oldest first. |
 
 Use one of `before`, `after` and `around` at a time. To go back through a channel, keep asking with the ID of the oldest message you have:
 
@@ -210,13 +226,13 @@ A custom emoji:
 
 All of these start with `/channels/{channelId}/messages/{messageId}`:
 
-| To do this | Send | Body |
-| --- | --- | --- |
-| React | `PUT …/reactions/@me` | The emoji |
-| Take your reaction back | `DELETE …/reactions/@me` | The emoji |
-| Remove someone's reaction | `DELETE …/reactions/{userId}` | The emoji |
-| Remove everyone's reactions with one emoji | `DELETE …/reactions/emoji` | The emoji |
-| Remove all reactions | `DELETE …/reactions` | Nothing |
+| To do this                                 | Send                          | Body      |
+| ------------------------------------------ | ----------------------------- | --------- |
+| React                                      | `PUT …/reactions/@me`         | The emoji |
+| Take your reaction back                    | `DELETE …/reactions/@me`      | The emoji |
+| Remove someone's reaction                  | `DELETE …/reactions/{userId}` | The emoji |
+| Remove everyone's reactions with one emoji | `DELETE …/reactions/emoji`    | The emoji |
+| Remove all reactions                       | `DELETE …/reactions`          | Nothing   |
 
 They answer with status `204` and no body. A message can have up to 20 different emojis.
 
@@ -224,23 +240,23 @@ To see who reacted, use `GET …/reactions?type=unicode&value=🎉`, or `?type=e
 
 ## Pins
 
-| To do this | Send |
-| --- | --- |
-| Pin a message | `PUT /channels/{channelId}/messages/{messageId}/pin` |
-| Unpin a message | `DELETE /channels/{channelId}/messages/{messageId}/pin` |
-| See the pinned messages | `GET /channels/{channelId}/messages/pins` |
+| To do this              | Send                                                    |
+| ----------------------- | ------------------------------------------------------- |
+| Pin a message           | `PUT /channels/{channelId}/messages/{messageId}/pin`    |
+| Unpin a message         | `DELETE /channels/{channelId}/messages/{messageId}/pin` |
+| See the pinned messages | `GET /channels/{channelId}/messages/pins`               |
 
 Pinning also posts a notice in the channel.
 
 ## When a message isn't sent
 
-| Status | Why |
-| --- | --- |
-| `400` | Something in the message isn't allowed. The answer says what. This is also what you get when the space's AutoMod blocks it. |
-| `403` | Your bot is missing a permission, or the thread is locked. |
-| `404` | The channel doesn't exist. |
-| `413` | Your bot reached its upload limit for today. |
-| `429` | Your bot is too fast, or slow mode is on. |
+| Status | Why                                                                                                                         |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Something in the message isn't allowed. The answer says what. This is also what you get when the space's AutoMod blocks it. |
+| `403`  | Your bot is missing a permission, or the thread is locked.                                                                  |
+| `404`  | The channel doesn't exist.                                                                                                  |
+| `413`  | Your bot reached its upload limit for today.                                                                                |
+| `429`  | Your bot is too fast, or slow mode is on.                                                                                   |
 
 Your bot can send 10 messages every 5 seconds in each channel. After that you get `429` with a `retry-after` header: the number of seconds to wait. See [Errors and rate limits](/errors/).
 

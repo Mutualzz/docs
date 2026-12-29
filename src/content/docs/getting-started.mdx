@@ -1,12 +1,15 @@
 ---
-title: Make your first bot
-description: Create a bot, add it to a space and answer a command.
+title: Set up your bot
+description: Create a bot, add it to a space and bring it online.
 ---
 
-import { Code, Steps } from "@astrojs/starlight/components";
-import botCode from "../../examples/bot.js?raw";
+import { Code, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import BotCode from "../../components/BotCode.astro";
+import tsconfig from "../../examples/tsconfig.bot.json?raw";
 
-At the end of this page you have a bot that answers `/ping`. You need [Node.js](https://nodejs.org) 22 or newer and a space that you can manage.
+This is the first of six pages that build one bot, from an empty folder to a server that keeps it running. Every example comes in TypeScript and JavaScript. Pick one and the whole site remembers it.
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and a space that you can manage.
 
 ## Create the bot
 
@@ -26,50 +29,77 @@ At the end of this page you have a bot that answers `/ping`. You need [Node.js](
 Anyone who has the token can control your bot. Don't put it in your code or in a public repository.
 :::
 
-## Write the code
+## Create the project
 
-Make a folder with these two files. Put your token in `.env`:
+Make a folder for your bot, open a terminal in it and run:
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    ```sh
+    npm init -y
+    npm pkg set type=module
+    npm install @mutualzz/api-types
+    npm install --save-dev typescript @types/node
+    ```
+
+    Node.js runs TypeScript files as they are, so there is nothing to build. This `tsconfig.json` is for your editor and for `npx tsc`, which checks your code for mistakes:
+
+    <Code code={tsconfig} lang="json" title="tsconfig.json" />
+
+  </TabItem>
+  <TabItem label="JavaScript">
+    ```sh
+    npm init -y
+    npm pkg set type=module
+    npm install @mutualzz/api-types
+    ```
+  </TabItem>
+</Tabs>
+
+`@mutualzz/api-types` has the addresses, names and numbers of the API, and types for TypeScript.
+
+Put your token in a file called `.env`:
 
 ```ini title=".env"
 BOT_TOKEN=your-token
 ```
 
-<Code code={botCode} lang="js" title="bot.mjs" />
+If you use Git, keep the token and the installed packages out of it:
 
-Start it:
-
-```sh
-node --env-file=.env bot.mjs
+```txt title=".gitignore"
+.env
+node_modules
 ```
 
-When it says your bot is online, type `/ping` in your space.
+## Connect
 
-## What the code does
+Your bot hears what happens through the gateway, a WebSocket that stays open. This file logs in and passes each event to your code:
 
-<Steps>
+<BotCode file="gateway" />
 
-1. **It connects to the gateway.** Every connection and request needs a `user-agent` header. Without one, the gateway closes the connection.
+- The gateway starts with a hello message. The bot answers with its token, written as `Bot your-token`.
+- The hello message says how often the bot has to send a heartbeat. Without heartbeats, the gateway closes the connection.
+- If the connection drops, the bot connects again after 5 seconds. It gives up if the token is wrong (`4004`), if it sent something only the apps can send (`4009`) or if it was logged out (`4010`).
 
-2. **It logs in.** The gateway sends opcode `6` (hello) first. The bot answers with opcode `2` (identify) and its token, written as `Bot your-token`.
+The `user-agent` header has to be there. You can put the name of your bot in it.
 
-3. **It sends heartbeats.** The hello message has a `heartbeatInterval` in milliseconds. The bot sends opcode `1` that often, or the gateway closes the connection.
+## Bring it online
 
-4. **It registers its commands.** The `READY` event has the bot's `applicationId`. The `PUT` request replaces the whole list of commands, so always send all of them.
+`READY` is the first event after logging in:
 
-5. **It answers.** When someone uses a command, the bot gets an `INTERACTION_CREATE` event with a `token`. It uses that token to reply.
+<BotCode file="index.online" />
 
-</Steps>
+Start the bot:
 
-If the connection drops, the code connects again after 5 seconds. Events from that time are lost, unless your bot [gets them back](/gateway/#get-missed-events-back). These close codes mean that trying again won't help:
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    ```sh node --env-file=.env src/index.ts ```
+  </TabItem>
+  <TabItem label="JavaScript">
+    ```sh node --env-file=.env src/index.js ```
+  </TabItem>
+</Tabs>
 
-| Code | Meaning |
-| --- | --- |
-| `4004` | The token is wrong. |
-| `4009` | The bot sent an opcode that bots can't use. |
-| `4010` | The bot was logged out, for example because its token was reset. |
+The terminal says that your bot is online. Stop it with Ctrl+C.
 
-## Reading messages
-
-By default, a bot sees the text of a message only when the message mentions it or when the bot wrote it. To read every message in the channels it can view, turn on **Read Message Content** on the **Bot** page. Commands, buttons, menus and modals work without it.
-
-Next: [add buttons and menus to your messages](/components/overview/).
+Next, [add your first command](/first-command/).

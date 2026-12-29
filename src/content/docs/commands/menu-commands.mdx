@@ -3,19 +3,18 @@ title: User and message commands
 description: Add commands to the right-click menu of people and messages.
 ---
 
-import { Code } from "@astrojs/starlight/components";
 import { ApplicationCommandType, MAX_CONTEXT_COMMANDS } from "@mutualzz/types";
 import {
   applicationCommandSchemas,
   validateApplicationCommands,
 } from "@mutualzz/validators";
+import BotCode from "../../../components/BotCode.astro";
 import Example from "../../../components/Example.astro";
 import FieldTable from "../../../components/FieldTable.astro";
 import { menuCommands } from "../../../examples/bodies";
 import { messageCommandUsed, userCommandUsed } from "../../../examples/events";
-import quoteCode from "../../../examples/quote.js?raw";
 
-People don't have to type these commands. They right-click someone or a message, open **Apps** and pick yours. Use them for things like showing info about a member, translating a message or reporting one.
+People use these commands by right-clicking someone or a message and opening **Apps**. They suit things like showing info about a member or translating a message.
 
 ## Register them
 
@@ -72,6 +71,6 @@ You get the text and files of that message even when **Read Message Content** is
 
 ## Example
 
-This adds both kinds to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+This file has one of each for the bot from [Handling commands](/handling-commands/). Add `userInfo` and `quoteMessage` to the list in `src/commands/index`:
 
-<Code code={quoteCode} lang="js" title="bot.mjs" />
+<BotCode file="commands/menu" />

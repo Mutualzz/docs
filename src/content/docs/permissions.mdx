@@ -17,7 +17,7 @@ When a bot joins, the space gets a role for it that holds these permissions. The
 Changing the permissions on the **Installation** page or in a link only affects spaces that add your bot later. In spaces that already have it, someone has to change the bot's role.
 :::
 
-Ask only for what your bot uses. **Administrator** gives it every permission and lets it ignore [role order](#role-order), so avoid it if you can.
+Only ask for what your bot uses. Avoid **Administrator** if you can: it includes every permission and ignores [role order](#role-order).
 
 ## What each action needs
 
@@ -25,50 +25,50 @@ Your bot also needs **View Channels** for everything it does in a channel.
 
 ### Messages
 
-| To do this | Your bot needs |
-| --- | --- |
-| Send a message or a normal reply | Send Messages |
-| Reply so that only one person sees it | Nothing more |
-| Add files | Send Messages, Attach Files |
-| Read older messages or pins | Read Message History |
-| Edit or delete its own messages | Nothing more |
-| Delete messages from others | Manage Messages |
-| Pin or unpin a message | Pin Messages |
-| Mention @everyone or @here | Mention Everyone |
-| Use emojis from other spaces | Use External Emojis |
+| To do this                            | Your bot needs              |
+| ------------------------------------- | --------------------------- |
+| Send a message or a normal reply      | Send Messages               |
+| Reply so that only one person sees it | Nothing more                |
+| Add files                             | Send Messages, Attach Files |
+| Read older messages or pins           | Read Message History        |
+| Edit or delete its own messages       | Nothing more                |
+| Delete messages from others           | Manage Messages             |
+| Pin or unpin a message                | Pin Messages                |
+| Mention @everyone or @here            | Mention Everyone            |
+| Use emojis from other spaces          | Use External Emojis         |
 
 ### Reactions
 
-| To do this | Your bot needs |
-| --- | --- |
-| Add a new emoji to a message | Read Message History, Add Reactions |
-| Join a reaction that is already there | Read Message History |
-| Remove reactions from others | Read Message History, Manage Messages |
+| To do this                            | Your bot needs                        |
+| ------------------------------------- | ------------------------------------- |
+| Add a new emoji to a message          | Read Message History, Add Reactions   |
+| Join a reaction that is already there | Read Message History                  |
+| Remove reactions from others          | Read Message History, Manage Messages |
 
 ### Threads and forums
 
-| To do this | Your bot needs |
-| --- | --- |
-| Create a public thread | Create Public Threads |
-| Create a private thread | Create Private Threads |
-| Start a thread from a message | Read Message History as well |
-| Write in a thread | Send Messages in Threads |
-| Create a forum post | Send Messages |
-| Rename or archive its own thread | Nothing more |
-| Lock a thread, or change threads from others | Manage Threads |
+| To do this                                   | Your bot needs               |
+| -------------------------------------------- | ---------------------------- |
+| Create a public thread                       | Create Public Threads        |
+| Create a private thread                      | Create Private Threads       |
+| Start a thread from a message                | Read Message History as well |
+| Write in a thread                            | Send Messages in Threads     |
+| Create a forum post                          | Send Messages                |
+| Rename or archive its own thread             | Nothing more                 |
+| Lock a thread, or change threads from others | Manage Threads               |
 
 ### Members
 
-| To do this | Your bot needs |
-| --- | --- |
-| Kick someone | Kick Members |
-| Ban or unban someone, or see who is banned | Ban Members |
-| Time someone out | Moderate Members |
-| Give or take a role | Manage Roles |
+| To do this                                 | Your bot needs   |
+| ------------------------------------------ | ---------------- |
+| Kick someone                               | Kick Members     |
+| Ban or unban someone, or see who is banned | Ban Members      |
+| Time someone out                           | Moderate Members |
+| Give or take a role                        | Manage Roles     |
 
 ## Role order
 
-The right permission isn't always enough. To kick, ban or time out someone, or to change their roles, your bot's highest role has to be **above** their highest role. To give or take a role, your bot has to be above that role too.
+To kick, ban or time out someone, or to change their roles, your bot needs the permission and its highest role has to be **above** their highest role. To give or take a role, your bot has to be above that role too.
 
 A new bot's role starts at the bottom, just above @everyone. Until someone moves it up, your bot can only act on people who have no roles. If your bot moderates, tell people to move its role up in the space's role settings.
 

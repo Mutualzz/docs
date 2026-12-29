@@ -1,0 +1,26 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { readBotCode } from "../util/botCode";
+
+interface Props {
+  file: string;
+}
+
+const { title, typescript, javascript } = await readBotCode(Astro.props.file);
+const isOnlyTypes = javascript.trim() === "";
+---
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    <Code code={typescript} lang="ts" title={`${title}.ts`} />
+  </TabItem>
+  <TabItem label="JavaScript">
+    {
+      isOnlyTypes ? (
+        <p>This file only has types, so you don't need it in JavaScript.</p>
+      ) : (
+        <Code code={javascript} lang="js" title={`${title}.js`} />
+      )
+    }
+  </TabItem>
+</Tabs>

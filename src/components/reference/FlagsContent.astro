@@ -1,0 +1,53 @@
+---
+import AnchorHeading from "@astrojs/starlight/components/AnchorHeading.astro";
+import { flags } from "../../reference/content";
+import InlineText from "./InlineText.astro";
+---
+
+<p>
+  The API sends permissions and flags as text, because they can be too big for a
+  normal number. Add the numbers together to combine them. See <a
+    href="/permissions/">Permissions</a
+  > in the guide.
+</p>
+
+{
+  flags.map(({ id, title, rows }) => {
+    const isDescribed = rows.some(({ description }) => description.length > 0);
+    return (
+      <>
+        <AnchorHeading level="2" id={id}>
+          {title}
+        </AnchorHeading>
+        <table aria-labelledby={id}>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Number</th>
+              {isDescribed && <th scope="col">What it does</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ name, value, description }) => (
+              <tr>
+                <td>
+                  <code>{name}</code>
+                </td>
+                <td>
+                  <code>{value}</code>
+                </td>
+                {isDescribed && (
+                  <td>
+                    {description.map((text) => (
+                      <InlineText text={text} />
+                    ))}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  })
+}
