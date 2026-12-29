@@ -4,23 +4,36 @@ import { readBotCode } from "../util/botCode";
 
 interface Props {
   file: string;
+  rustCrates?: string[];
 }
 
-const { title, typescript, javascript } = await readBotCode(Astro.props.file);
-const isOnlyTypes = javascript.trim() === "";
+const { file, rustCrates = [] } = Astro.props;
+const { typescript, javascript, csharp, cpp, rust } = await readBotCode(file);
+const isOnlyTypes = javascript.code.trim() === "";
+const addCrates = rustCrates.map((crate) => `cargo add ${crate}`).join("\n");
 ---
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
-    <Code code={typescript} lang="ts" title={`${title}.ts`} />
+    <Code code={typescript.code} lang="ts" title={typescript.title} />
   </TabItem>
   <TabItem label="JavaScript">
     {
       isOnlyTypes ? (
         <p>This file only has types, so you don't need it in JavaScript.</p>
       ) : (
-        <Code code={javascript} lang="js" title={`${title}.js`} />
+        <Code code={javascript.code} lang="js" title={javascript.title} />
       )
     }
+  </TabItem>
+  <TabItem label="C#">
+    <Code code={csharp.code} lang="csharp" title={csharp.title} />
+  </TabItem>
+  <TabItem label="C++">
+    <Code code={cpp.code} lang="cpp" title={cpp.title} />
+  </TabItem>
+  <TabItem label="Rust">
+    {addCrates && <Code code={addCrates} lang="sh" />}
+    <Code code={rust.code} lang="rust" title={rust.title} />
   </TabItem>
 </Tabs>

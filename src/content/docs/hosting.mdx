@@ -7,8 +7,14 @@ import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
 import BotCode from "../../components/BotCode.astro";
 import dockerfileTypeScript from "../../examples/hosting/typescript.Dockerfile?raw";
 import dockerfileJavaScript from "../../examples/hosting/javascript.Dockerfile?raw";
+import dockerfileCSharp from "../../examples/hosting/csharp.Dockerfile?raw";
+import dockerfileCPlus from "../../examples/hosting/cpp.Dockerfile?raw";
+import dockerfileRust from "../../examples/hosting/rust.Dockerfile?raw";
 import serviceTypeScript from "../../examples/hosting/typescript.service?raw";
 import serviceJavaScript from "../../examples/hosting/javascript.service?raw";
+import serviceCSharp from "../../examples/hosting/csharp.service?raw";
+import serviceCPlus from "../../examples/hosting/cpp.service?raw";
+import serviceRust from "../../examples/hosting/rust.service?raw";
 
 Your bot is online for as long as its program runs. Before you move it to a server, make it handle two things that happen sooner or later.
 
@@ -36,11 +42,46 @@ Run your bot only once per token. If it runs twice, both copies get every event 
 
 ## Run it with systemd
 
-Most Linux servers have systemd. It starts your bot with the server and again after a crash. Copy your project to `/opt/my-bot`, without `node_modules`, and run this in the folder:
+Most Linux servers have systemd. It starts your bot with the server and again after a crash. Install the tools for your language on the server and copy your project to `/opt/my-bot`, without the folders from your `.gitignore`. Then run this in the folder:
 
-```sh
-npm ci --omit=dev
-```
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+
+    ```sh
+    npm ci --omit=dev
+    ```
+
+  </TabItem>
+  <TabItem label="JavaScript">
+
+    ```sh
+    npm ci --omit=dev
+    ```
+
+  </TabItem>
+  <TabItem label="C#">
+
+    ```sh
+    dotnet publish -c Release -o publish
+    ```
+
+  </TabItem>
+  <TabItem label="C++">
+
+    ```sh
+    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build
+    ```
+
+  </TabItem>
+  <TabItem label="Rust">
+
+    ```sh
+    cargo build --release
+    ```
+
+  </TabItem>
+</Tabs>
 
 Create a user for the bot, so it can't touch anything else on the server:
 
@@ -67,9 +108,30 @@ Then create this file:
       title="/etc/systemd/system/my-bot.service"
     />
   </TabItem>
+  <TabItem label="C#">
+    <Code
+      code={serviceCSharp}
+      lang="ini"
+      title="/etc/systemd/system/my-bot.service"
+    />
+  </TabItem>
+  <TabItem label="C++">
+    <Code
+      code={serviceCPlus}
+      lang="ini"
+      title="/etc/systemd/system/my-bot.service"
+    />
+  </TabItem>
+  <TabItem label="Rust">
+    <Code
+      code={serviceRust}
+      lang="ini"
+      title="/etc/systemd/system/my-bot.service"
+    />
+  </TabItem>
 </Tabs>
 
-If `which node` shows another path than `/usr/bin/node`, use that one. Start the bot and look at its output:
+For TypeScript and JavaScript, check the path of Node.js with `which node`. If it isn't `/usr/bin/node`, use that one. Start the bot and look at its output:
 
 ```sh
 sudo systemctl enable --now my-bot
@@ -78,7 +140,7 @@ journalctl -u my-bot -f
 
 If the bot stops 5 times within 5 minutes, for example because the token is wrong, systemd stops trying.
 
-After you change the code, run `sudo systemctl restart my-bot`.
+After you change the code, build it again if your language needs that, and run `sudo systemctl restart my-bot`.
 
 ## Run it with Docker
 
@@ -88,6 +150,15 @@ After you change the code, run `sudo systemctl restart my-bot`.
   </TabItem>
   <TabItem label="JavaScript">
     <Code code={dockerfileJavaScript} lang="dockerfile" title="Dockerfile" />
+  </TabItem>
+  <TabItem label="C#">
+    <Code code={dockerfileCSharp} lang="dockerfile" title="Dockerfile" />
+  </TabItem>
+  <TabItem label="C++">
+    <Code code={dockerfileCPlus} lang="dockerfile" title="Dockerfile" />
+  </TabItem>
+  <TabItem label="Rust">
+    <Code code={dockerfileRust} lang="dockerfile" title="Dockerfile" />
   </TabItem>
 </Tabs>
 

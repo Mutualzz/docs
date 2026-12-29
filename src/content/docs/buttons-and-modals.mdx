@@ -15,13 +15,13 @@ A command can now have more than `run`:
 
 <BotCode file="command" />
 
-Replace `src/index` with this. It picks the function that fits the interaction:
+Replace your main file with this. It picks the function that fits the interaction:
 
 <BotCode file="index" />
 
 `autocomplete` is for options that [suggest values](/commands/slash-commands/#autocomplete) while people type.
 
-Changing a message and opening a modal are two more ways to answer. Add them to `src/interactions`:
+Changing a message and opening a modal are two more ways to answer. Add them to the file with your interaction functions:
 
 <BotCode file="interactions" />
 
@@ -39,7 +39,7 @@ Everyone who sees the message can click the button. If only one person should, c
 
 Opening the modal is the answer to the command. When someone sends it, you get a new interaction, with its own 3 seconds. If they close the window, nothing arrives.
 
-Add both commands to `src/commands/index` and start the bot again.
+Add both commands to your list and start the bot again.
 
 There is more to use: [menus and pickers](/components/menus/) on messages, and [other fields](/components/modals/) in modals.
 

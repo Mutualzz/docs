@@ -9,6 +9,7 @@ import {
   validateReactionEmojiBody,
 } from "@mutualzz/validators";
 import BotCode from "../../components/BotCode.astro";
+import Snippet from "../../components/Snippet.astro";
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
 import * as messages from "../../examples/messages";
@@ -127,19 +128,9 @@ This function makes [your bot](/first-command/) reply when someone mentions it:
 
 <BotCode file="mentions" />
 
-Import it in `src/index`, remember the ID of your bot and add the event next to the ones you have:
+Use it in your main file. Remember the ID of your bot and add the event next to the ones you have:
 
-```js
-let botId = "";
-
-connect({
-  READY: async ({ applicationId, user }) => {
-    botId = user.id;
-    // what you already have
-  },
-  MESSAGE_CREATE: (message) => answerMention(message, botId),
-});
-```
+<Snippet name="listenForMentions" />
 
 It skips its own messages and doesn't mention anyone, so two bots like this can't keep answering each other.
 
@@ -151,15 +142,13 @@ Send the message as a form (`multipart/form-data`) instead of JSON. Add each fil
 
 Then, for example:
 
-```js
-await sendFile(channelId, "This week's results", "results.png", "image/png");
-```
+<Snippet name="sendResults" />
 
 - A message can have up to 10 files, each up to 100 MB. Your bot can upload 5 GB a day.
 - Give each file its type, like `image/png`. If a type isn't allowed, the request fails with `400`.
-- Don't set the `content-type` header yourself. `fetch` adds the right one for a form.
+- Forms have their own `content-type` header with a boundary in it. The code above takes care of that.
 - To hide a file until someone clicks it, add one `attachmentSpoilers` field per file, in the same order, with `true` or `false`.
-- Send `components` as JSON text: `form.append("components", JSON.stringify(components))`.
+- Send `components` as JSON text in a field called `components`.
 - To send stickers, add one `expressionIds[]` field per sticker.
 
 You can't add or remove files when you edit a message.
@@ -177,12 +166,7 @@ You can't add or remove files when you edit a message.
 
 Use one of `before`, `after` and `around` at a time. To go back through a channel, keep asking with the ID of the oldest message you have:
 
-```js
-const older = await request(
-  "GET",
-  `/channels/${channelId}/messages?limit=100&before=${oldestId}`,
-);
-```
+<Snippet name="olderMessages" />
 
 ## Edit a message
 

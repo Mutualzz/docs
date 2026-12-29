@@ -10,6 +10,7 @@ import {
   gatewayTypingStartPayload,
 } from "@mutualzz/validators";
 import BotCode from "../../components/BotCode.astro";
+import Snippet from "../../components/Snippet.astro";
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
 import * as gateway from "../../examples/gateway";
@@ -274,15 +275,9 @@ Two parts of the address decide what the messages look like. You can combine the
 
 `encoding` counts in both directions: with `etf`, your bot has to send ETF too. With `zlib-stream`, your bot can send its messages compressed or not.
 
-For most bots, `json` with `zlib-stream` is the best choice. Compressed messages are often much smaller, and Node.js can read them without extra packages. To use it in the code from this page:
+For most bots, `json` with `zlib-stream` is the best choice. Compressed messages are often much smaller, and most languages can read them. To use it in the code from this page, change the end of the address to `/?encoding=json&compress=zlib-stream` and decompress each message where the code reads its JSON. Rust needs the `flate2` crate for it.
 
-1. Change the address to `/?encoding=json&compress=zlib-stream`.
-2. Add `import { inflateSync } from "node:zlib";` at the top.
-3. Replace `const text = …` with:
-
-```js
-const text = inflateSync(Buffer.from(data)).toString();
-```
+<Snippet name="inflate" />
 
 :::note
 This is different from Discord. There, `zlib-stream` is one stream for the whole connection. Here, every message is complete on its own, so decompress each one separately. Code that shares one zlib stream between messages won't work.

@@ -3,34 +3,103 @@ title: Handling commands
 description: Give each command its own file, read options and deal with errors.
 ---
 
+import { TabItem, Tabs } from "@astrojs/starlight/components";
 import BotCode from "../../components/BotCode.astro";
 
 With one command, everything fits in one file. Before you add more, split them up:
 
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+
 ```txt
 src/
-  api
-  gateway
-  index
-  interactions
-  command          only in TypeScript
+  api.ts
+  command.ts
+  gateway.ts
+  index.ts
+  interactions.ts
   commands/
-    index
-    ping
-    roll
+    index.ts
+    ping.ts
+    roll.ts
 ```
+
+  </TabItem>
+  <TabItem label="JavaScript">
+
+```txt
+src/
+  api.js
+  gateway.js
+  index.js
+  interactions.js
+  commands/
+    index.js
+    ping.js
+    roll.js
+```
+
+  </TabItem>
+  <TabItem label="C#">
+
+```txt
+Api.cs
+Gateway.cs
+ICommand.cs
+Interactions.cs
+Program.cs
+Commands/
+  CommandList.cs
+  Ping.cs
+  Roll.cs
+```
+
+  </TabItem>
+  <TabItem label="C++">
+
+```txt
+src/
+  api.hpp
+  command.hpp
+  gateway.hpp
+  interactions.hpp
+  main.cpp
+  commands/
+    list.hpp
+    ping.hpp
+    roll.hpp
+```
+
+  </TabItem>
+  <TabItem label="Rust">
+
+```txt
+src/
+  api.rs
+  command.rs
+  gateway.rs
+  interactions.rs
+  main.rs
+  commands/
+    mod.rs
+    ping.rs
+    roll.rs
+```
+
+  </TabItem>
+</Tabs>
 
 ## What a command is
 
 Each command has two parts: `data` is what you register, and `run` is what happens when someone uses it.
 
-<BotCode file="command.first" />
+<BotCode file="command.first" rustCrates={["async-trait"]} />
 
 These two functions save you from writing the same thing in every command:
 
 <BotCode file="interactions.first" />
 
-`readOptions` turns the list of options into an object, so you can write `options.sides`. It leaves out options that nobody filled in. If you use [subcommands](/commands/slash-commands/#subcommands) or options with [several values](/commands/slash-commands/#several-values), take the function from there instead.
+`readOptions` turns the list of options into an object, so you can get an option by its name. It leaves out options that nobody filled in. If you use [subcommands](/commands/slash-commands/#subcommands) or options with [several values](/commands/slash-commands/#several-values), take the function from there instead.
 
 ## The commands
 
@@ -38,7 +107,7 @@ These two functions save you from writing the same thing in every command:
 
 `/roll` has an option. The app checks that people enter a whole number between 2 and 100, so your bot doesn't have to:
 
-<BotCode file="commands/roll" />
+<BotCode file="commands/roll" rustCrates={["rand"]} />
 
 [Slash commands](/commands/slash-commands/#options) has every type of option.
 
@@ -48,11 +117,11 @@ Put all commands in one list:
 
 ## Find the right one
 
-Replace `src/index` with:
+Replace your main file with:
 
 <BotCode file="index.commands" />
 
-If a command fails, the error goes to your terminal and the person sees "Something went wrong." `MessageFlags.Ephemeral` makes that reply visible only to them.
+If a command fails, the error goes to your terminal and the person sees "Something went wrong." The `Ephemeral` flag makes that reply visible only to them.
 
 To add a command from now on, make a file for it and add it to the list.
 

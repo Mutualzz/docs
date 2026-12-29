@@ -5,11 +5,13 @@ description: Create a bot, add it to a space and bring it online.
 
 import { Code, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 import BotCode from "../../components/BotCode.astro";
+import cmakeLists from "../../examples/cpp/CMakeLists.txt?raw";
+import cargoToml from "../../examples/rust/Cargo.toml?raw";
 import tsconfig from "../../examples/tsconfig.bot.json?raw";
 
-This is the first of six pages that build one bot, from an empty folder to a server that keeps it running. Every example comes in TypeScript and JavaScript. Pick one and the whole site remembers it.
+This is the first of six pages that build one bot, from an empty folder to a server that keeps it running. Every example comes in TypeScript, JavaScript, C#, C++ and Rust. Pick one and the whole site remembers it.
 
-You need [Node.js](https://nodejs.org) 22.18 or newer and a space that you can manage.
+You need a space that you can manage, and the tools for your language. They are listed [below](#create-the-project).
 
 ## Create the bot
 
@@ -31,10 +33,10 @@ Anyone who has the token can control your bot. Don't put it in your code or in a
 
 ## Create the project
 
-Make a folder for your bot, open a terminal in it and run:
-
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
+    You need [Node.js](https://nodejs.org) 22.18 or newer. Make a folder for your bot, open a terminal in it and run:
+
     ```sh
     npm init -y
     npm pkg set type=module
@@ -42,21 +44,67 @@ Make a folder for your bot, open a terminal in it and run:
     npm install --save-dev typescript @types/node
     ```
 
+    `@mutualzz/api-types` has the addresses, names, numbers and types of the API.
+
     Node.js runs TypeScript files as they are, so there is nothing to build. This `tsconfig.json` is for your editor and for `npx tsc`, which checks your code for mistakes:
 
     <Code code={tsconfig} lang="json" title="tsconfig.json" />
 
   </TabItem>
   <TabItem label="JavaScript">
+    You need [Node.js](https://nodejs.org) 22.18 or newer. Make a folder for your bot, open a terminal in it and run:
+
     ```sh
     npm init -y
     npm pkg set type=module
     npm install @mutualzz/api-types
     ```
+
+    `@mutualzz/api-types` has the addresses, names and numbers of the API.
+
+  </TabItem>
+  <TabItem label="C#">
+    You need the [.NET 10 SDK](https://dotnet.microsoft.com/download). Open a terminal and run:
+
+    ```sh
+    dotnet new console -n my-first-bot
+    cd my-first-bot
+    dotnet add package Mutualzz.ApiTypes
+    ```
+
+    `Mutualzz.ApiTypes` has the addresses, names and numbers of the API. Everything else comes with .NET.
+
+  </TabItem>
+  <TabItem label="C++">
+    You need a compiler with C++20 and `std::format`, like GCC 13, and also CMake 3.24 or newer, Git, OpenSSL and zlib. On Debian and Ubuntu:
+
+    ```sh
+    sudo apt install build-essential cmake git libssl-dev zlib1g-dev
+    ```
+
+    Make a folder for your bot and put this file in it:
+
+    <Code code={cmakeLists} lang="cmake" title="CMakeLists.txt" />
+
+    It downloads [IXWebSocket](https://github.com/machinezone/IXWebSocket) for the connections, [JSON for Modern C++](https://github.com/nlohmann/json), and a header with the addresses, names and numbers of the API. Apart from `main.cpp`, all files in this guide are headers, so you don't have to change it later.
+
+  </TabItem>
+  <TabItem label="Rust">
+    You need [Rust](https://rustup.rs) 1.88 or newer. Open a terminal and run:
+
+    ```sh
+    cargo new my-first-bot
+    cd my-first-bot
+    ```
+
+    Then replace this file:
+
+    <Code code={cargoToml} lang="toml" title="Cargo.toml" />
+
+    `mutualzz-api-types` has the addresses, names and numbers of the API. When a later step needs another crate, its Rust tab has the command to add it.
+
   </TabItem>
 </Tabs>
-
-`@mutualzz/api-types` has the addresses, names and numbers of the API, and types for TypeScript.
 
 Put your token in a file called `.env`:
 
@@ -64,11 +112,15 @@ Put your token in a file called `.env`:
 BOT_TOKEN=your-token
 ```
 
-If you use Git, keep the token and the installed packages out of it:
+If you use Git, keep the token out of it, and also everything that is installed or built:
 
 ```txt title=".gitignore"
 .env
-node_modules
+node_modules/
+bin/
+obj/
+build/
+target/
 ```
 
 ## Connect
@@ -93,10 +145,80 @@ Start the bot:
 
 <Tabs syncKey="language">
   <TabItem label="TypeScript">
-    ```sh node --env-file=.env src/index.ts ```
+
+    ```sh
+    node --env-file=.env src/index.ts
+    ```
+
   </TabItem>
   <TabItem label="JavaScript">
-    ```sh node --env-file=.env src/index.js ```
+
+    ```sh
+    node --env-file=.env src/index.js
+    ```
+
+  </TabItem>
+  <TabItem label="C#">
+    The bot reads the token from the environment, so load `.env` first. You only have to do this once per terminal. On Linux and macOS:
+
+    ```sh
+    set -a; source .env; set +a
+    ```
+
+    In PowerShell on Windows:
+
+    ```powershell
+    $env:BOT_TOKEN = (Get-Content .env) -replace "^BOT_TOKEN=", ""
+    ```
+
+    Then start the bot:
+
+    ```sh
+    dotnet run
+    ```
+
+  </TabItem>
+  <TabItem label="C++">
+    The bot reads the token from the environment, so load `.env` first. You only have to do this once per terminal. On Linux and macOS:
+
+    ```sh
+    set -a; source .env; set +a
+    ```
+
+    In PowerShell on Windows:
+
+    ```powershell
+    $env:BOT_TOKEN = (Get-Content .env) -replace "^BOT_TOKEN=", ""
+    ```
+
+    Then build the bot and start it:
+
+    ```sh
+    cmake -B build
+    cmake --build build
+    ./build/bot
+    ```
+
+  </TabItem>
+  <TabItem label="Rust">
+    The bot reads the token from the environment, so load `.env` first. You only have to do this once per terminal. On Linux and macOS:
+
+    ```sh
+    set -a; source .env; set +a
+    ```
+
+    In PowerShell on Windows:
+
+    ```powershell
+    $env:BOT_TOKEN = (Get-Content .env) -replace "^BOT_TOKEN=", ""
+    ```
+
+    Then start the bot:
+
+    ```sh
+    cargo run
+    ```
+
   </TabItem>
 </Tabs>
 

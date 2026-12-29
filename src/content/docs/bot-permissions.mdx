@@ -4,6 +4,7 @@ description: Choose who can use a command, and tell people when your bot isn't a
 ---
 
 import BotCode from "../../components/BotCode.astro";
+import Snippet from "../../components/Snippet.astro";
 
 Two people's permissions matter when someone uses a command: theirs and your bot's. This page adds `/timeout`, which needs both.
 
@@ -15,9 +16,9 @@ You already added the bot, so change its role in the settings of your space: tur
 
 ## The command
 
-<BotCode file="commands/timeout" />
+<BotCode file="commands/timeout" rustCrates={["chrono --features serde"]} />
 
-Add it to `src/commands/index` and start the bot again.
+Add it to your list of commands and start the bot again.
 
 ### Who can use it
 
@@ -25,9 +26,7 @@ Add it to `src/commands/index` and start the bot again.
 
 To ask for several permissions, combine them with `|`:
 
-```js
-(PermissionFlags.KickMembers | PermissionFlags.BanMembers).toString();
-```
+<Snippet name="combinePermissions" />
 
 :::caution
 Mutualzz checks the role order of your bot, not of the person who used the command. If your bot's role is high up, a moderator could use it on people above them. If that matters in your space, check it in your code first.
@@ -37,7 +36,7 @@ Mutualzz checks the role order of your bot, not of the person who used the comma
 
 The API answers with status `403` if your bot is missing a permission, if its role is too low, or if the person can't be timed out at all, like the owner of the space. Trying again won't help, so the command says what to check.
 
-All other errors go on to `src/index`, which logs them.
+All other errors go on to the main file, which logs them.
 
 [Permissions](/permissions/) lists what each action needs, and [Moderation and roles](/moderation/) has the other things a moderator bot can do.
 

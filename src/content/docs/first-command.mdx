@@ -9,15 +9,15 @@ This page continues the bot from [Set up your bot](/getting-started/) and makes 
 
 ## Send requests
 
-To do something, a bot sends a request to the REST API. This function adds the token and turns errors into a `RequestError`:
+To do something, a bot sends a request to the REST API. This code adds the token, and turns a failed request into an error that has the status:
 
-<BotCode file="api" />
+<BotCode file="api" rustCrates={["reqwest --features json,multipart"]} />
 
-It also takes a `FormData`, which you need for [files](/messages/#send-files).
+It can also send forms, which you need for [files](/messages/#send-files).
 
 ## Register and answer
 
-Replace `src/index` with:
+Replace your main file with:
 
 <BotCode file="index.ping" />
 

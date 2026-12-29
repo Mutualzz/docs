@@ -1,0 +1,28 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { readSnippet } from "../util/botCode";
+
+interface Props {
+  name: string;
+}
+
+const { javascript, csharp, cpp, rust } = readSnippet(Astro.props.name);
+---
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    <Code code={javascript} lang="ts" />
+  </TabItem>
+  <TabItem label="JavaScript">
+    <Code code={javascript} lang="js" />
+  </TabItem>
+  <TabItem label="C#">
+    <Code code={csharp} lang="csharp" />
+  </TabItem>
+  <TabItem label="C++">
+    <Code code={cpp} lang="cpp" />
+  </TabItem>
+  <TabItem label="Rust">
+    <Code code={rust} lang="rust" />
+  </TabItem>
+</Tabs>

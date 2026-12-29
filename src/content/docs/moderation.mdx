@@ -10,6 +10,7 @@ import {
 import Example from "../../components/Example.astro";
 import FieldTable from "../../components/FieldTable.astro";
 import * as spaces from "../../examples/spaces";
+import Snippet from "../../components/Snippet.astro";
 
 Your bot needs the right permission for each of these, and its role has to be **above** the highest role of the person. See [role order](/permissions/#role-order).
 
@@ -76,13 +77,11 @@ Your bot also has to be above the role itself, not only above the person. It can
 
 ## Say why
 
-The space's audit log shows what your bot did. To add a reason there, send this header with any request on this page:
+The space's audit log shows what your bot did. To add a reason there, send this header with any request on this page. Rust needs the `urlencoding` crate for it.
 
-```js
-"x-audit-log-reason": encodeURIComponent("Third warning"),
-```
+<Snippet name="auditReason" />
 
-Headers can't hold every character, which is why the text goes through `encodeURIComponent`. The reason can have up to 512 characters. For bans, use `reason` in the body instead.
+Headers can't hold every character, which is why the text is URL-encoded. The reason can have up to 512 characters. For bans, use `reason` in the body instead.
 
 ## Example
 

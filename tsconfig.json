@@ -1,5 +1,10 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "src/**/*", "astro.config.mjs"],
-  "exclude": ["dist", "src/examples/bot"]
+  "exclude": [
+    "dist",
+    "src/examples/bot",
+    "src/examples/rpc",
+    "src/examples/snippets"
+  ]
 }

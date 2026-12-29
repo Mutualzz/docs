@@ -4,6 +4,7 @@ description: What your bot needs for each action, how role order works, and ever
 ---
 
 import PermissionList from "../../components/PermissionList.astro";
+import Snippet from "../../components/Snippet.astro";
 
 A bot follows the same permissions as everyone else. What it can do comes from its roles in the space and from the settings of each channel.
 
@@ -97,12 +98,9 @@ Each permission has a number. You use them for the `defaultPermissions` of a [sl
 
 To combine permissions, add their numbers. Kick Members (`512`) and Ban Members (`1024`) together are `1536`. Always send the result as text, like `"1536"`.
 
-Some of these numbers are too big for a normal JavaScript number. Use `BigInt` to check one:
+Some of these numbers need more than 32 bits. Use a 64-bit number to check one, or `BigInt` in JavaScript:
 
-```js
-const KICK_MEMBERS = 512n;
-const canKick = (BigInt(role.allow) & KICK_MEMBERS) !== 0n;
-```
+<Snippet name="checkPermission" />
 
 This is the full list. Bots can't join voice channels, so the voice permissions only matter for `defaultPermissions`.
 
