@@ -1,0 +1,16 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import type { z } from "zod";
+import { checkExample } from "../util/examples";
+
+interface Props {
+  title: string;
+  body: unknown;
+  schema?: z.ZodType;
+}
+
+const { title, body, schema } = Astro.props;
+if (schema) checkExample(title, schema, body);
+---
+
+<Code code={JSON.stringify(body, null, 2)} lang="json" title={title} />

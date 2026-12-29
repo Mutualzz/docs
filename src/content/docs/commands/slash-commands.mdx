@@ -1,0 +1,481 @@
+---
+title: Slash commands
+description: Register commands, add options and choose who can use them.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import {
+  ApplicationCommandType,
+  ApplicationCommandOptionType,
+  ChannelType,
+  COMMAND_LOCALES,
+  DatePickerStyle,
+  MAX_APPLICATION_COMMANDS,
+  MAX_COMMAND_COOLDOWN_SECONDS,
+  MAX_COMMAND_FILES,
+} from "@mutualzz/types";
+import {
+  applicationCommandSchemas,
+  validateApplicationCommands,
+  validateAutocompleteChoices,
+  validateMessageBodyPut,
+} from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import FieldTable from "../../../components/FieldTable.astro";
+import {
+  autocompleteChoices,
+  commandLink,
+  commands,
+  limitedCommands,
+  subcommands,
+  translatedCommands,
+} from "../../../examples/bodies";
+import {
+  commandTyped,
+  commandUsed,
+  fileSent,
+  subcommandUsed,
+  valuesPicked,
+} from "../../../examples/events";
+import playCode from "../../../examples/play.js?raw";
+import { emoji } from "../../../util/about";
+import readCommandCode from "../../../examples/readCommand.js?raw";
+import rollCode from "../../../examples/roll.js?raw";
+
+export const shared = {
+  name: true,
+  description: true,
+  required: true,
+  type: true,
+  nameLocalizations: true,
+  descriptionLocalizations: true,
+};
+
+export const nameLocalizations =
+  "The name in other languages. See [Translations](#translations).";
+
+export const descriptionLocalizations =
+  "The description in other languages. See [Translations](#translations).";
+
+export const choice =
+  applicationCommandSchemas.stringOption.shape.choices.unwrap().element;
+
+export const autocomplete =
+  "Your bot suggests values while people type. See [Autocomplete](#autocomplete).";
+
+export const maxValues =
+  "Let people pick up to this many. See [Several values](#several-values).";
+
+export const numberAbout = {
+  autocomplete,
+  choices: "Let people pick only from these numbers. See [Choices](#choices).",
+  maxValues: `${maxValues} Needs \`choices\`.`,
+  minValue: "The lowest number someone can enter.",
+  maxValue: "The highest number someone can enter.",
+};
+
+People type `/` in a channel to see the commands of the bots in that space. When someone uses one, your bot gets an interaction and answers it.
+
+Commands can also be in the right-click menu. See [User and message commands](/commands/menu-commands/).
+
+## Register commands
+
+`PUT /applications/{applicationId}/commands` saves your commands. You find your `applicationId` in the `READY` event.
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={commands}
+  schema={validateApplicationCommands}
+/>
+
+- **The list replaces the old one.** Commands that you leave out are deleted, so always send all of them.
+- You can have up to {MAX_APPLICATION_COMMANDS} slash commands. Each name can be used once.
+- You can send the list each time your bot starts, up to 10 times a minute.
+- Apps that are already open can show the old commands for up to 30 seconds.
+
+Use `GET` with the same address to see what is registered.
+
+### Commands for one space
+
+The commands above work in every space that your bot is in. To add commands to just one space, use `PUT /applications/{applicationId}/spaces/{spaceId}/commands`. This is a separate list with its own limit of {MAX_APPLICATION_COMMANDS}. Your bot has to be in that space.
+
+If both lists have a command with the same name, the space uses its own version.
+
+## Command
+
+<FieldTable
+  title="Command"
+  schema={applicationCommandSchemas.command}
+  names={{ type: ApplicationCommandType }}
+  about={{
+    type: "You can leave it out for slash commands. [User and message commands](/commands/menu-commands/) need it.",
+    name: "What people type after the /. 1-32 lowercase letters, numbers, - or _.",
+    description: "Shown next to the name in the list.",
+    options: "What people can fill in. See [Options](#options).",
+    nameLocalizations,
+    descriptionLocalizations,
+    defaultPermissions:
+      "The permissions someone needs to use the command. See [Who can use a command](#who-can-use-a-command).",
+    nsfw: "Only show the command in NSFW channels. See [NSFW commands](#nsfw-commands).",
+    confirm:
+      "Ask people if they're sure before the command is used. See [Confirm first](#confirm-first).",
+    cooldown:
+      "How many seconds someone has to wait before they can use the command again. See [Cooldowns](#cooldowns).",
+  }}
+/>
+
+## Options
+
+Options are the values that people fill in. Every option has these fields:
+
+<FieldTable
+  title="Every option"
+  schema={applicationCommandSchemas.plainOption.pick({
+    name: true,
+    description: true,
+    required: true,
+    nameLocalizations: true,
+    descriptionLocalizations: true,
+  })}
+  about={{
+    name: "The name of the option, with the same rules as a command name.",
+    description: "Tells people what to fill in.",
+    required: "Whether people have to fill it in.",
+    nameLocalizations,
+    descriptionLocalizations,
+  }}
+/>
+
+Names have to be different within a command, and required options come before optional ones.
+
+The `type` is required too. It decides what people can enter and what your bot gets:
+
+| `type` | Option         | Your bot gets                                                                                               |
+| ------ | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `0`    | Text           | The text, up to 2000 characters                                                                             |
+| `1`    | Whole number   | A number                                                                                                    |
+| `2`    | Number         | A number, which can have decimals                                                                           |
+| `3`    | True or false  | `true` or `false`                                                                                           |
+| `4`    | Member         | The ID of the member                                                                                        |
+| `5`    | Channel        | The ID of the channel                                                                                       |
+| `6`    | Role           | The ID of the role                                                                                          |
+| `9`    | Member or role | The ID, and `isRole` tells you which one it is                                                              |
+| `10`   | Date           | A day like `2027-03-14`, or a time in UTC like `2027-03-14T18:00:00.000Z`                                   |
+| `11`   | Color          | A color like `#5865f2`                                                                                      |
+| `12`   | Emoji          | The emoji or the ID of a custom one. `emoji` has its `name`, and for custom emojis also `id` and `animated` |
+| `13`   | File           | The ID of the file. `file` has its `url`, `filename`, `size` and `contentType`                              |
+
+Types `7` and `8` are for [subcommands](#subcommands).
+
+Mutualzz checks the values before your bot gets them. A member is always in the space, and a channel is always one that the person can see.
+
+### Text options
+
+<FieldTable
+  title="Text options"
+  schema={applicationCommandSchemas.stringOption.omit(shared)}
+  about={{
+    autocomplete,
+    choices: "Let people pick only from these texts. See [Choices](#choices).",
+    maxValues: `${maxValues} Needs \`choices\`.`,
+    minLength: "The fewest characters someone can enter.",
+    maxLength: "The most characters someone can enter.",
+  }}
+/>
+
+### Number options
+
+These work for whole numbers and for numbers with decimals. For whole numbers, the limits have to be whole numbers too.
+
+<FieldTable
+  title="Number options"
+  schema={applicationCommandSchemas.numberOption.omit(shared)}
+  about={numberAbout}
+/>
+
+### Channel options
+
+<FieldTable
+  title="Channel options"
+  schema={applicationCommandSchemas.channelOption.omit(shared)}
+  names={{ channelTypes: ChannelType }}
+  about={{
+    channelTypes:
+      "Show only these kinds of channels. Leave it out to show all of them.",
+    maxValues,
+  }}
+/>
+
+### Member and role options
+
+<FieldTable
+  title="Member and role options"
+  schema={applicationCommandSchemas.mentionableOption.omit(shared)}
+  about={{ maxValues }}
+/>
+
+### Date options
+
+People pick the date from a calendar or type it.
+
+<FieldTable
+  title="Date options"
+  schema={applicationCommandSchemas.dateOption.omit(shared)}
+  names={{ style: DatePickerStyle }}
+  about={{
+    style: "Ask for a day and a time, or only for a day.",
+    min: "The earliest date someone can pick.",
+    max: "The latest date someone can pick.",
+  }}
+/>
+
+`min` and `max` have to match the style, like `2027-03-14` for a day and `2027-03-14T18:00:00Z` for a day and time.
+
+### File options
+
+People pick a file, paste it or drop it on the command. A command takes up to {MAX_COMMAND_FILES} files in total, even with more than one file option.
+
+<FieldTable
+  title="File options"
+  schema={applicationCommandSchemas.fileOption.omit(shared)}
+  about={{
+    fileTypes:
+      "What people can send: image, video, audio or an extension like .pdf. Leave it out to allow every kind of file that works in messages.",
+    maxValues,
+  }}
+/>
+
+Your bot gets the file in `file`:
+
+<Example title="command" body={fileSent} />
+
+Images also have a `width` and `height`. Download the file from `url`. It's deleted after 24 hours, so save it if you need it longer.
+
+### Several values
+
+Set `maxValues` to let people pick more than one, like the members of a team. It works for members, roles, channels and files, and for text and numbers with `choices`.
+
+Your bot then gets `values` instead of `value`, also when someone picks only one:
+
+<Example title="command" body={valuesPicked} />
+
+- Every value is different, and there's always at least one. If someone leaves out an optional option, your bot doesn't get it at all.
+- Member or role options also have `userIds` and `roleIds`, so you know which is which.
+- File options also have `files`, in the same order as `values`.
+
+### Choices
+
+With `choices`, people pick from your list and can't enter anything else. Names and values have to be different within the list.
+
+<FieldTable
+  title="Choice"
+  schema={choice}
+  about={{
+    name: "What people see.",
+    value: "What your bot gets. A number for number options.",
+    description: "Shown next to the name.",
+    emoji,
+    nameLocalizations,
+    descriptionLocalizations,
+  }}
+/>
+
+A custom emoji has to come from a space that your bot is in.
+
+### Autocomplete
+
+`choices` never change and stop at 25. If your list is longer or changes, set `autocomplete` to `true` on a text or number option. Your bot then suggests values while people type. An option can't have both.
+
+Your bot gets an `INTERACTION_CREATE` event with type `3` when someone opens the option, and again when they stop typing for a moment. `command` has what they filled in so far:
+
+<Example title="command" body={commandTyped} />
+
+- The option with `focused` is the one they are typing in. Its `value` is always the text they typed, also for number options, and it can be empty.
+- Required options can be missing, because the person isn't done yet.
+
+Send your suggestions within 3 seconds:
+
+<Example
+  title="POST /interactions/{token}/choices"
+  body={autocompleteChoices}
+  schema={validateAutocompleteChoices}
+/>
+
+You can send up to 25 choices, with the same fields as other [choices](#choices). If nothing matches, send an empty list. The values have to match the type of the option. You can answer each event once, and only with choices.
+
+:::caution
+Suggestions are only a help. People can still enter something else, so check the value when they use the command.
+:::
+
+This adds `/play` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+
+<Code code={playCode} lang="js" title="bot.mjs" />
+
+## Subcommands
+
+Subcommands put related commands under one name, like `/music play` and `/music stop`. Add them to `options` with type `7`. To go one level deeper, put them in a group with type `8`, like `/music queue clear`:
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={subcommands}
+  schema={validateApplicationCommands}
+/>
+
+<FieldTable
+  title="Subcommand"
+  schema={applicationCommandSchemas.subcommand}
+  names={{ type: ApplicationCommandOptionType }}
+  about={{
+    type: "Always 7.",
+    name: "What people type after the command, with the same rules as a command name.",
+    description: "Shown next to the name in the list.",
+    options: "What people can fill in, the same as the options of a command.",
+    nameLocalizations,
+    descriptionLocalizations,
+  }}
+/>
+
+<FieldTable
+  title="Group"
+  schema={applicationCommandSchemas.subcommandGroup}
+  names={{ type: ApplicationCommandOptionType }}
+  about={{
+    type: "Always 8.",
+    name: "What people type before the subcommand, with the same rules as a command name.",
+    description: "What the subcommands in the group are for.",
+    options: "The subcommands in the group.",
+    nameLocalizations,
+    descriptionLocalizations,
+  }}
+/>
+
+- A command with subcommands can't have other options next to them, and people can't use it on its own. `/music` alone does nothing.
+- A group can only hold subcommands, not another group.
+- `defaultPermissions` counts for the whole command. If a subcommand needs other permissions, make it a separate command.
+
+When someone uses a subcommand, `name` is still the main command. The subcommand is the only entry in `options`, and what they filled in is inside it:
+
+<Example title="command" body={subcommandUsed} />
+
+With a group, the group is the only entry, and the subcommand is inside the group. [Autocomplete](#autocomplete) events look the same.
+
+This function turns all three shapes into one:
+
+<Code code={readCommandCode} lang="js" title="bot.mjs" />
+
+For `/music play song:moonlight`, it gives you `{ name: "music play", options: { song: "moonlight" } }`.
+
+## When someone uses a command
+
+Your bot gets an `INTERACTION_CREATE` event with type `0`. The command is in `command`:
+
+<Example title="command" body={commandUsed} />
+
+Options that the person left empty aren't in the list. The event also has the `user`, `spaceId`, `channelId` and the `token` for your answer.
+
+[Answer it](/components/overview/#answering) within 3 seconds, or the person sees that your bot didn't respond. You can reply, reply only to them, open a [modal](/components/modals/) or say that you need more time.
+
+## Example
+
+This adds `/roll` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+
+<Code code={rollCode} lang="js" title="bot.mjs" />
+
+## Translations
+
+People can see your commands in the language of their app. Add `nameLocalizations` and `descriptionLocalizations` to a command, a subcommand, an option or a choice:
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={translatedCommands}
+  schema={validateApplicationCommands}
+/>
+
+- The languages are {COMMAND_LOCALES.map((locale, index) => (
+    <>
+  {index > 0 && ", "}
+  <code>{locale}</code>
+    </>
+))}.
+- Translated names follow the same rules as the original ones, and they have to be different within each language.
+- People see the original when there's no translation. They can also type the original name to find a command.
+- Your bot always gets the original names, so its code stays the same.
+- Suggestions from [autocomplete](#autocomplete) can't be translated.
+
+## Link to a command
+
+Write `</name:commandId>` in a message to turn a command into something people can click. It opens the command in their message box, ready to fill in and send:
+
+<Example
+  title="POST /channels/{channelId}/messages"
+  body={commandLink}
+  schema={validateMessageBodyPut}
+/>
+
+- You get the `id` of each command back when you register them. It stays the same as long as the command keeps its name.
+- For a subcommand, write the whole name with the ID of the main command, like `</music play:7123456789012340009>`.
+- People who can't use the command in that channel see its name, but can't click it.
+
+## Who can use a command
+
+Someone sees your commands in a channel when:
+
+- they have the **View Channel**, **Send Messages** and **Use Commands** permissions there
+- your bot can view the channel
+- they have all the permissions in `defaultPermissions`
+- the space doesn't block it, see [Rules of a space](#rules-of-a-space)
+- the channel is NSFW, if [the command is](#nsfw-commands)
+
+`defaultPermissions` is a number, sent as text. `"0"` lets everyone use the command. These are the numbers that moderation commands need most:
+
+| Permission       | Number    |
+| ---------------- | --------- |
+| Manage Space     | `2`       |
+| Kick Members     | `512`     |
+| Ban Members      | `1024`    |
+| Moderate Members | `2048`    |
+| Manage Messages  | `1048576` |
+
+See [all permission numbers](/permissions/#permission-numbers) for the rest. To ask for more than one, add the numbers. Kick Members and Ban Members together are `"1536"`.
+
+:::note
+`defaultPermissions` is about the person, not your bot. To ban someone, your bot needs the Ban Members permission as well. See [what each action needs](/permissions/#what-each-action-needs).
+:::
+
+### Rules of a space
+
+People with the **Manage Space** permission can choose who uses your commands, and in which channels. They do this in **Space Settings** → **Apps** → **Commands**, for all your commands or for a single one.
+
+- A rule for a single command replaces `defaultPermissions` for the people it's about. A space can let its helpers use `/ban` without giving them Ban Members.
+- A rule for all commands can turn them off, but people still need `defaultPermissions` to use a command.
+- A rule for a single command comes before the ones for all commands. A rule for a member comes before their roles, and roles come before **@everyone**.
+- The owner and people with the **Administrator** permission can always use every command.
+
+Your bot can't read or change these rules, and it doesn't need to. Someone who isn't allowed to use a command doesn't see it, and your bot never gets it from them. The rules stay when you register a command again under the same name, and they're gone when you delete the command or your bot leaves the space.
+
+## NSFW commands
+
+Set `nsfw` to `true` for commands that can show adult content. People only see them in NSFW channels and in NSFW spaces, and those are only open to people who verified their age. This goes for everyone, also for the owner of the space.
+
+Your bot can only see NSFW channels if you, its owner, verified your age.
+
+## Confirm first
+
+Set `confirm` to `true` for commands that are hard to undo, like deleting many messages. People are asked if they're sure before your bot gets the command. If they cancel, your bot gets nothing.
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={limitedCommands}
+  schema={validateApplicationCommands}
+/>
+
+The app asks this question, not the server. Use `defaultPermissions` to decide who can use a command.
+
+## Cooldowns
+
+`cooldown` is how many seconds someone has to wait before they can use the same command again, up to {MAX_COMMAND_COOLDOWN_SECONDS} (one day). They see the time that's left, and your bot doesn't get the command until it's over.
+
+- Everyone has their own cooldown, and it's separate in every space. It also applies to the owner and Administrators.
+- Subcommands share the cooldown of their command.
+- It starts when someone uses the command, even if your bot doesn't answer.
+- For other rules, like a cooldown for a whole channel, keep track of the time in your bot.

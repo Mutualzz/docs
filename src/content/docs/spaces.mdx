@@ -1,0 +1,65 @@
+---
+title: Spaces and members
+description: Look up spaces, channels, roles and members.
+---
+
+import Example from "../../components/Example.astro";
+import * as spaces from "../../examples/spaces";
+
+Your bot can look up everything in the spaces it's in. It doesn't need extra permissions for that, but to see a channel it has to be able to view it.
+
+## Which way to use
+
+Most of the time you don't have to ask at all. The [`READY` event](/gateway/#log-in) has your bot's spaces with their channels and roles, and [events](/gateway/#events) tell you what changes after that.
+
+Use the requests on this page when you need one thing right now, for example the roles of a space before you give one to someone.
+
+| To get this | Send |
+| --- | --- |
+| The spaces your bot is in | `GET /spaces` |
+| One space | `GET /spaces/{spaceId}` |
+| All roles, lowest first | `GET /spaces/{spaceId}/roles` |
+| One role | `GET /spaces/{spaceId}/roles/{roleId}` |
+| Some members | `GET /spaces/{spaceId}/members` |
+| One member | `GET /spaces/{spaceId}/members/{userId}` |
+| One channel or thread | `GET /channels/{channelId}` |
+
+There is no request for all channels of a space. Take them from `READY` and `SPACE_CREATE`.
+
+## Channels
+
+<Example title="A channel, shortened" body={spaces.channel} />
+
+| `type` | What it is |
+| --- | --- |
+| `0` | Text channel |
+| `1` | Voice channel |
+| `2` | Category |
+| `5` | Public thread or forum post |
+| `6` | Private thread |
+| `7` | Forum |
+
+`parentId` is the category of a channel, or the channel that a thread belongs to. `rateLimitPerUser` is the slow mode in seconds, and `0` means it's off.
+
+## Roles
+
+<Example title="A role, shortened" body={spaces.role} />
+
+- `position` decides the [role order](/permissions/#role-order). A higher number is above a lower one.
+- `allow` holds the permissions, [as one number](/permissions/#permission-numbers).
+- `botUserId` is set for roles that belong to a bot. Nobody can give or take those.
+- The **@everyone** role has the same ID as the space.
+
+## Members
+
+<Example title="A member, shortened" body={spaces.member} />
+
+- `nickname` is their name in this space. If it's empty, use `globalName`, and if that's empty too, `username`.
+- `timeoutUntil` is when their timeout ends. If it's in the past, the timeout is over.
+- `user` is only in the list. When you ask for one member, you don't get it.
+
+`GET /spaces/{spaceId}/members` returns 50 members, or as many as you ask for with `limit` (10-100). There are no further pages. To find certain people in a bigger space, [ask the gateway](/gateway/#find-members): it can search by name, role or ID, and its members have `user` and `roles`.
+
+## Leave a space
+
+`DELETE /spaces/{spaceId}/members/@me` makes your bot leave. Its role is removed too. To come back, someone has to [add it again](/invite-links/).

@@ -1,0 +1,125 @@
+---
+title: How components work
+description: Rows, limits and how to answer when someone uses a component.
+---
+
+import {
+  ComponentType,
+  MAX_BUTTONS_PER_ROW,
+  MAX_COMPONENT_ROWS,
+} from "@mutualzz/types";
+import {
+  validateInteractionReply,
+  validateSourceMessageUpdate,
+} from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import {
+  deferred,
+  ephemeralReply,
+  messageUpdate,
+  reply,
+} from "../../../examples/bodies";
+import { buttonUsed } from "../../../examples/events";
+
+Components are the parts of a message that people can click or fill in: [buttons](/components/buttons/), [menus and pickers](/components/menus/). [Modals](/components/modals/) are small windows with fields that open after someone uses a command or a component.
+
+## Rows
+
+A message has a `components` list. Each entry is a row, and each row is a list of components:
+
+- A message can have up to {MAX_COMPONENT_ROWS} rows.
+- A row holds up to {MAX_BUTTONS_PER_ROW} buttons and overflow menus, or exactly one menu or picker.
+- Every `customId` in a message has to be different.
+
+You can send `components` with a normal message (`POST /channels/{channelId}/messages`) and with a reply to a command. If you edit a message and send `components`, the new list replaces the old one. An empty list removes them all.
+
+## When someone uses a component
+
+Your bot gets an `INTERACTION_CREATE` event:
+
+<Example title="INTERACTION_CREATE" body={buttonUsed} />
+
+The `type` tells you what happened, and which part of the event to read:
+
+| `type` | What happened                                                                              | Read        |
+| ------ | ------------------------------------------------------------------------------------------ | ----------- |
+| `0`    | Someone used a command                                                                     | `command`   |
+| `1`    | Someone used a component                                                                   | `component` |
+| `2`    | Someone sent a modal                                                                       | `modal`     |
+| `3`    | Someone is typing in an option with [autocomplete](/commands/slash-commands/#autocomplete) | `command`   |
+
+`user` is the person who did it, shortened here. The bot keeps no memory of what a button was for, so put what you need in the `customId`, like `event:join`.
+
+## Answering
+
+Send your first answer **within 3 seconds**, or the person sees an error. After that, the `token` works until 15 minutes after the interaction.
+
+### Reply with a message
+
+`POST /interactions/{token}/replies`
+
+<Example title="Reply" body={reply} schema={validateInteractionReply} />
+
+A reply needs `content` and can have `components`. Add the flag `1` to show it only to the person who used the component:
+
+<Example
+  title="Only for them"
+  body={ephemeralReply}
+  schema={validateInteractionReply}
+/>
+
+You can send more replies with the same token. To change a reply that only they can see, use `PATCH /interactions/{token}/replies/{messageId}`. Change a normal reply like any other message.
+
+### Change the message
+
+`PATCH /interactions/{token}/message` changes the message that the component is on. Send `content`, `components` or both:
+
+<Example
+  title="Change the message"
+  body={messageUpdate}
+  schema={validateSourceMessageUpdate}
+/>
+
+This works for components, and for modals that were opened from one. A command has no message to change.
+
+### Open a modal
+
+`POST /interactions/{token}/modal` opens a [modal](/components/modals/). It has to be your first answer.
+
+### Answer later
+
+If your bot needs more than 3 seconds, send this first:
+
+<Example
+  title="Answer later"
+  body={deferred}
+  schema={validateInteractionReply}
+/>
+
+- To `/interactions/{token}/replies`, it shows that your bot is thinking. Send the real reply when it's ready.
+- To `/interactions/{token}/message`, it shows nothing. Use it when a component doesn't need an answer. Commands can't use this one.
+
+## Component types
+
+The `type` of a component is a number:
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Number</th>
+      <th scope="col">Component</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Object.entries(ComponentType)
+      .filter(([, value]) => typeof value === "number")
+      .map(([name, value]) => (
+        <tr>
+          <td>
+            <code>{value}</code>
+          </td>
+          <td>{name}</td>
+        </tr>
+      ))}
+  </tbody>
+</table>

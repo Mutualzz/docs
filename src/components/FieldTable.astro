@@ -1,0 +1,79 @@
+---
+import { ComponentType } from "@mutualzz/types";
+import type { z } from "zod";
+import { type EnumObject, readFields, requireSameNames } from "../util/fields";
+
+interface Props {
+  title: string;
+  schema: z.ZodType;
+  about: Record<string, string>;
+  names?: Record<string, EnumObject>;
+}
+
+const { title, schema, about, names } = Astro.props;
+const fields = readFields(schema, { type: ComponentType, ...names });
+requireSameNames(title, fields, about);
+
+const splitLinks = (text: string) =>
+  text.split(/(\[[^\]]+\]\([^)]+\))/).map((part) => {
+    const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+    return link ? { text: link[1], href: link[2] } : { text: part };
+  });
+---
+
+<table aria-label={title}>
+  <thead>
+    <tr>
+      <th scope="col">Field</th>
+      <th scope="col">Type</th>
+      <th scope="col">What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      fields.map(({ name, type, required, limits, values }) => (
+        <tr>
+          <td>
+            <code>{name}</code>
+            {required && <span class="note">Required</span>}
+          </td>
+          <td>
+            {type}
+            {limits.map((limit) => (
+              <span class="note">{limit}</span>
+            ))}
+          </td>
+          <td>
+            {splitLinks(about[name]).map(({ text, href }) =>
+              href ? <a href={href}>{text}</a> : text,
+            )}
+            {values.length > 0 && (
+              <span class="values">
+                {values.map((entry) => (
+                  <span>
+                    <code>{entry.value}</code> {entry.name}
+                  </span>
+                ))}
+              </span>
+            )}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .note {
+    display: block;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.25rem;
+  }
+</style>

@@ -1,0 +1,81 @@
+---
+title: Your bot's profile
+description: Change your bot's name, avatar, banner and bio.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import { validateMeUpdate, validateProfileUpdate } from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import FieldTable from "../../components/FieldTable.astro";
+import avatarCode from "../../examples/avatar.js?raw";
+import * as spaces from "../../examples/spaces";
+
+You can change the name and avatar on the **Bot** page of your application. Your bot can also change them itself, and only your bot can set the rest.
+
+## Name
+
+`PATCH /@me`
+
+<Example
+  title="Change the name"
+  body={{ globalName: "Dice Roller" }}
+  schema={validateMeUpdate}
+/>
+
+The name can have up to 32 characters. The username changes with it: the new name with 4 digits after it.
+
+You get your bot's account back. `GET /@me` returns it without changing anything.
+
+## Avatar
+
+Send the picture as a form to the same address:
+
+<Code code={avatarCode} lang="js" title="avatar.mjs" />
+
+Use a PNG, JPEG, WebP or GIF file. To remove the avatar, send `{ "avatar": null }` as JSON.
+
+:::note
+Your bot can only do this 5 times a minute. Set the name and avatar once, not every time your bot starts.
+:::
+
+## Bio, pronouns and banner
+
+`PUT /@me/profile`
+
+<Example
+  title="Change the profile"
+  body={spaces.profile}
+  schema={validateProfileUpdate}
+/>
+
+<FieldTable
+  title="Profile"
+  schema={validateProfileUpdate.pick({
+    bio: true,
+    pronouns: true,
+    banner: true,
+    backgroundColor: true,
+  })}
+  about={{
+    bio: "The text about your bot, up to 512 characters. [Formatting](/messages/#formatting) works here.",
+    pronouns: "Up to 32 characters.",
+    banner: "The hash of a [picture you uploaded](#upload-a-banner).",
+    backgroundColor: "The color behind the profile, like #1e1b2e.",
+  }}
+/>
+
+:::caution
+Send `bio`, `banner` and `backgroundColor` every time, even if you only change one of them. The ones you leave out are removed.
+:::
+
+`GET /@me/profile` returns the profile as it is now. Bots can't have profile blocks.
+
+### Upload a banner
+
+Send the picture as a form to `POST /@me/profile/assets?type=banner`, like the avatar, but call the field `file`. The answer has a `hash`:
+
+```json
+{ "hash": "5f2b7c1e9a…" }
+```
+
+Put it in `banner` when you change the profile.

@@ -1,0 +1,30 @@
+---
+title: Bots on Mutualzz
+description: What a bot can do and where to start.
+---
+
+A bot is an account that your own program controls. Spaces add it with a link, and it shows up in the member list like anyone else.
+
+A bot can:
+
+- answer [slash commands](/commands/slash-commands/)
+- send, edit and delete [messages](/messages/), and add reactions
+- put [buttons, menus and date or emoji pickers](/components/overview/) on its messages
+- open [modals](/components/modals/) to ask for text, choices, colors or files
+- [kick, ban and time out members](/moderation/), and give or take roles
+- create [threads and forum posts](/threads/)
+
+What it can do in a space depends on the permissions it was given there. Bots can't use direct messages, add friends or join spaces on their own.
+
+## How a bot talks to Mutualzz
+
+Your program uses two connections:
+
+| Connection | Address                      | Used for                                                      |
+| ---------- | ---------------------------- | ------------------------------------------------------------- |
+| REST API   | `https://api.mutualzz.com`   | Everything your bot does, like sending a message              |
+| Gateway    | `wss://gateway.mutualzz.com` | Everything your bot hears about, like someone using a command |
+
+Any language that can send HTTP requests and open a WebSocket works. The examples here use JavaScript or show the plain JSON.
+
+Ready to try it? [Make your first bot](/getting-started/).

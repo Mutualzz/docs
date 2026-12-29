@@ -1,0 +1,77 @@
+---
+title: User and message commands
+description: Add commands to the right-click menu of people and messages.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import { ApplicationCommandType, MAX_CONTEXT_COMMANDS } from "@mutualzz/types";
+import {
+  applicationCommandSchemas,
+  validateApplicationCommands,
+} from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import FieldTable from "../../../components/FieldTable.astro";
+import { menuCommands } from "../../../examples/bodies";
+import { messageCommandUsed, userCommandUsed } from "../../../examples/events";
+import quoteCode from "../../../examples/quote.js?raw";
+
+People don't have to type these commands. They right-click someone or a message, open **Apps** and pick yours. Use them for things like showing info about a member, translating a message or reporting one.
+
+## Register them
+
+They go in the same list as your [slash commands](/commands/slash-commands/#register-commands). The `type` decides where they show up:
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={menuCommands}
+  schema={validateApplicationCommands}
+/>
+
+<FieldTable
+  title="User or message command"
+  schema={applicationCommandSchemas.contextCommand}
+  names={{ type: ApplicationCommandType }}
+  about={{
+    type: "Where the command shows up.",
+    name: "What people see in the menu. 1-32 characters. Capital letters and spaces are fine.",
+    nameLocalizations:
+      "The name in other languages. See [Translations](/commands/slash-commands/#translations).",
+    defaultPermissions:
+      "The permissions someone needs to use the command. See [Who can use a command](/commands/slash-commands/#who-can-use-a-command).",
+    nsfw: "Only show the command in NSFW channels. See [NSFW commands](/commands/slash-commands/#nsfw-commands).",
+    confirm:
+      "Ask people if they're sure before the command is used. See [Confirm first](/commands/slash-commands/#confirm-first).",
+    cooldown:
+      "How many seconds someone has to wait before they can use the command again. See [Cooldowns](/commands/slash-commands/#cooldowns).",
+  }}
+/>
+
+- You can have up to {MAX_CONTEXT_COMMANDS} user commands and {MAX_CONTEXT_COMMANDS} message commands. They don't count toward your slash commands.
+- They have no `description` and no `options`. To ask for more, open a [modal](/components/modals/) as your answer.
+- Two commands can have the same name if their `type` is different.
+
+## When someone uses one
+
+Your bot gets an `INTERACTION_CREATE` event with type `0`, the same as for a slash command. The `type` inside `command` tells you which kind it is. `user` is the person who used the command.
+
+### On a person
+
+`targetUser` is the person they used it on, shortened here. It's always a member of the space, and it can be a bot or the person themselves.
+
+<Example title="command" body={userCommandUsed} />
+
+### On a message
+
+`targetMessage` is the message, shortened here. It has the same fields as in a `MESSAGE_CREATE` event.
+
+<Example title="command" body={messageCommandUsed} />
+
+You get the text and files of that message even when **Read Message Content** is off, because someone chose to show it to your bot. If the message is a reply, the text of the message it replies to stays [hidden](/gateway/#hidden-message-text).
+
+[Answer it](/components/overview/#answering) like any other command. Your reply shows up in the channel, not in the menu. For things like a report or a translation, send a reply that only they can see.
+
+## Example
+
+This adds both kinds to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+
+<Code code={quoteCode} lang="js" title="bot.mjs" />

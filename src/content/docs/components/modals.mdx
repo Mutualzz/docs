@@ -1,0 +1,176 @@
+---
+title: Modals
+description: Ask for text, choices, colors, dates and files in a window.
+---
+
+import {
+  MAX_MODAL_FIELDS,
+  MAX_MODAL_FILES,
+  ModalFieldStyle,
+} from "@mutualzz/types";
+import { modalFieldSchemas, validateModal } from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import FieldTable from "../../../components/FieldTable.astro";
+import { modal } from "../../../examples/bodies";
+import { modalSubmitted } from "../../../examples/events";
+import { modalField, option } from "../../../util/about";
+
+export const shared = {
+  customId: true,
+  label: true,
+  description: true,
+  required: true,
+};
+
+A modal is a window with up to {MAX_MODAL_FIELDS} fields. Open one as the first answer to a command or a component. A modal can't open another modal.
+
+<Example title="POST /interactions/{token}/modal" body={modal} schema={validateModal} />
+
+<FieldTable
+  title="Modal"
+  schema={validateModal}
+  about={{
+    customId: "Your own name for this modal. You get it back when someone sends it.",
+    title: "Shown at the top of the window.",
+    fields: "The fields, from top to bottom.",
+  }}
+/>
+
+## When someone sends it
+
+Your bot gets a new `INTERACTION_CREATE` event with type `2` and its own `token`. The answers are in `modal`:
+
+<Example title="modal" body={modalSubmitted} />
+
+[Answer it](/components/overview/#answering) within 3 seconds, like any other interaction. If the modal was opened from a component, you also get the `messageId` of that message.
+
+People have 15 minutes to send a modal. Your bot doesn't hear about it when someone closes one.
+
+What you get for each field depends on its type:
+
+| Field | You get | Left empty |
+| --- | --- | --- |
+| Text | `value`, the text | `""` |
+| Radio group | `value` of the picked option | `null` |
+| Color picker | `value`, like `#88449a` | `null` |
+| Date picker | `value`, the date | `null` |
+| Checkbox | `value`, `true` or `false` | `false` |
+| Checkbox group | `values` of the ticked options | `[]` |
+| Menus | `values`, like in a message | `[]` |
+| Emoji picker | `emoji` | `null` |
+| File upload | `files` | `[]` |
+
+## Every field
+
+These work for every type of field:
+
+<FieldTable
+  title="Every field"
+  schema={modalFieldSchemas.radioField.pick(shared)}
+  about={modalField}
+/>
+
+The only difference is the checkbox: its `required` is `false` unless you turn it on.
+
+## Text
+
+If you leave out the `type` of a field, it's a text field.
+
+<FieldTable
+  title="Text"
+  schema={modalFieldSchemas.textField.omit(shared)}
+  names={{ style: ModalFieldStyle }}
+  about={{
+    type: "Always the text input type.",
+    style: "One line, or a box for longer text.",
+    placeholder: "Shown while the field is empty.",
+    value: "The text that is filled in at first.",
+    minLength: "The fewest characters someone can enter.",
+    maxLength: "The most characters someone can enter.",
+  }}
+/>
+
+## Radio group
+
+People pick one option.
+
+<FieldTable
+  title="Radio group"
+  schema={modalFieldSchemas.radioField.omit(shared)}
+  about={{
+    type: "Always the radio group type.",
+    options: "The options to pick from.",
+    value: "The value of the option that is picked at first.",
+  }}
+/>
+
+### Option
+
+Radio groups and checkbox groups use the same options:
+
+<FieldTable
+  title="Option"
+  schema={modalFieldSchemas.radioField.shape.options.element}
+  about={option}
+/>
+
+## Checkbox group
+
+People tick any number of options.
+
+<FieldTable
+  title="Checkbox group"
+  schema={modalFieldSchemas.checkboxGroupField.omit(shared)}
+  about={{
+    type: "Always the checkbox group type.",
+    options: "The options to tick.",
+    minValues: "The fewest options someone can tick.",
+    maxValues: "The most options someone can tick. All of them if you leave it out.",
+    defaultValues: "The values of the options that are ticked at first.",
+  }}
+/>
+
+## Checkbox
+
+One box to tick. With `required` on, people have to tick it, for example to agree to your rules.
+
+<FieldTable
+  title="Checkbox"
+  schema={modalFieldSchemas.checkboxField.omit(shared)}
+  about={{
+    type: "Always the checkbox type.",
+    value: "Whether it's ticked at first.",
+  }}
+/>
+
+## Color picker
+
+<FieldTable
+  title="Color picker"
+  schema={modalFieldSchemas.colorField.omit(shared)}
+  about={{
+    type: "Always the color picker type.",
+    value: "The color that is picked at first, like #88449a.",
+  }}
+/>
+
+## File upload
+
+A modal takes up to {MAX_MODAL_FILES} files in total, even with more than one upload field.
+
+<FieldTable
+  title="File upload"
+  schema={modalFieldSchemas.fileField.omit(shared)}
+  about={{
+    type: "Always the file upload type.",
+    minValues: "The fewest files someone can add.",
+    maxValues: "The most files someone can add.",
+    fileTypes: "What people can upload: image, video, audio or an extension like .pdf.",
+  }}
+/>
+
+Each entry in `files` has a `url` to download it. The files are deleted after 24 hours, so save the ones you need.
+
+## Menus, dates and emojis
+
+Every [menu and picker](/components/menus/) also works in a modal. Give it a `label` like the other fields. `disabled` doesn't work in modals, and neither does the `placeholder` of a date picker.

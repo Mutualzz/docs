@@ -1,0 +1,104 @@
+---
+title: Moderation and roles
+description: Time out, kick and ban people, and give or take roles.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import {
+  validateMemberBanBody,
+  validateMemberTimeoutBody,
+} from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import FieldTable from "../../components/FieldTable.astro";
+import * as spaces from "../../examples/spaces";
+import timeoutCode from "../../examples/timeout.js?raw";
+
+Your bot needs the right permission for each of these, and its role has to be **above** the highest role of the person. See [role order](/permissions/#role-order).
+
+| To do this | Send | Your bot needs |
+| --- | --- | --- |
+| Time someone out | `PATCH /spaces/{spaceId}/members/{userId}/timeout` | Moderate Members |
+| Kick someone | `POST /spaces/{spaceId}/members/{userId}/kick` | Kick Members |
+| Ban someone | `PUT /spaces/{spaceId}/members/{userId}/ban` | Ban Members |
+| Remove a ban | `DELETE /spaces/{spaceId}/members/{userId}/unban` | Ban Members |
+| See all bans | `GET /spaces/{spaceId}/bans` | Ban Members |
+| See one ban | `GET /spaces/{spaceId}/bans/{userId}` | Ban Members |
+| Give a role | `PUT /spaces/{spaceId}/members/{userId}/roles/{roleId}` | Manage Roles |
+| Take a role | `DELETE /spaces/{spaceId}/members/{userId}/roles/{roleId}` | Manage Roles |
+
+## Time someone out
+
+Someone who is timed out can still read, but can't write until the time is over.
+
+<Example
+  title="Time out until a certain time"
+  body={spaces.timeout}
+  schema={validateMemberTimeoutBody}
+/>
+
+<FieldTable
+  title="Timeout"
+  schema={validateMemberTimeoutBody}
+  about={{
+    timeoutUntil: "When it ends, up to 28 days from now. Send null to end a timeout early.",
+  }}
+/>
+
+You get the changed member back.
+
+## Kick someone
+
+Send the request without a body. The person can come back with an invite.
+
+## Ban someone
+
+<Example title="Ban" body={spaces.ban} schema={validateMemberBanBody} />
+
+<FieldTable
+  title="Ban"
+  schema={validateMemberBanBody}
+  about={{
+    reason: "Why, up to 512 characters. It has to be there, but it can be empty.",
+    deleteMessageTimeframe: "Deletes the messages they sent in the last so many seconds, up to 604800 (7 days). 0 deletes nothing and -1 deletes everything they ever wrote in the space.",
+  }}
+/>
+
+You can only ban someone who is in the space. For anyone else you get `404`.
+
+`unban` answers with `404` when the person isn't banned.
+
+## Give and take roles
+
+These have no body. If the person already has the role, or doesn't have it when you take it, nothing changes and you still get status `200`.
+
+Your bot also has to be above the role itself, not only above the person. It can't give or take **@everyone** or the role of a bot.
+
+## Say why
+
+The space's audit log shows what your bot did. To add a reason there, send this header with any request on this page:
+
+```js
+"x-audit-log-reason": encodeURIComponent("Third warning"),
+```
+
+Headers can't hold every character, which is why the text goes through `encodeURIComponent`. The reason can have up to 512 characters. For bans, use `reason` in the body instead.
+
+## Example
+
+This adds `/timeout` to [your first bot](/getting-started/). Replace `commands` and `handlers` in `bot.mjs` with:
+
+<Code code={timeoutCode} lang="js" title="bot.mjs" />
+
+`defaultPermissions` is important here. `2048` is **Moderate Members**, so only people who could time someone out themselves see the command. Without it, everyone could use your bot to do it.
+
+:::caution
+Mutualzz checks the role order of your bot, not of the person who used the command. If your bot's role is high up, a moderator could use it on people above them. If that matters in your space, check it in your code first.
+:::
+
+## When it doesn't work
+
+| Status | Why |
+| --- | --- |
+| `400` | A value isn't allowed, or you tried to kick or ban the owner of the space. |
+| `403` | Your bot is missing the permission, its role isn't high enough, or the person can't be timed out because they own the space or are an administrator. |
+| `404` | The person isn't in the space, or the role or ban doesn't exist. |

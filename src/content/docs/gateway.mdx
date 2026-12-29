@@ -1,0 +1,325 @@
+---
+title: The gateway
+description: Log in, stay connected, get missed events back, and every event a bot gets.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import {
+  gatewayIdentifyPayload,
+  gatewayRequestSpaceMembersPayload,
+  gatewayResumePayload,
+  gatewayTypingStartPayload,
+} from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import FieldTable from "../../components/FieldTable.astro";
+import * as gateway from "../../examples/gateway";
+import resumeCode from "../../examples/resume.js?raw";
+
+The gateway is a WebSocket that tells your bot what happens: someone sends a message, uses a command or joins a space. Your bot does things through the REST API, and hears about things here.
+
+If you only want a working bot, start with [Make your first bot](/getting-started/). This page explains what its code does and how to make it miss nothing.
+
+## Connect
+
+Open a WebSocket to:
+
+```text
+wss://gateway.mutualzz.com/?encoding=json&compress=none
+```
+
+Send a `user-agent` header, or the gateway closes the connection.
+
+With this address, every message is plain JSON text. That's the easiest way to start. Bots that get a lot of events can save traffic with [compression](#encoding-and-compression).
+
+## Messages
+
+Every message is an object with these parts:
+
+| Part | What it is                                                                                     |
+| ---- | ---------------------------------------------------------------------------------------------- |
+| `op` | The opcode: what kind of message this is.                                                      |
+| `d`  | The data.                                                                                      |
+| `t`  | The name of the event. Only on opcode `0`.                                                     |
+| `s`  | The number of the event. Only on opcode `0`. You need it to [resume](#get-missed-events-back). |
+
+<Example title="An event, shortened" body={gateway.messageCreated} />
+
+These are all the opcodes a bot uses:
+
+| Opcode | Name             | By your bot | What it's for                                     |
+| ------ | ---------------- | ----------- | ------------------------------------------------- |
+| `0`    | Dispatch         | Received    | An event happened.                                |
+| `1`    | Heartbeat        | Sent        | Shows that your bot is still there.               |
+| `2`    | Identify         | Sent        | Logs in.                                          |
+| `3`    | Resume           | Sent        | Continues a session after the connection dropped. |
+| `5`    | Invalid session  | Received    | Logging in or resuming failed.                    |
+| `6`    | Hello            | Received    | The first message on every connection.            |
+| `7`    | Heartbeat answer | Received    | The gateway got your heartbeat.                   |
+| `10`   | Presence update  | Sent        | [Changes your bot's status](#change-the-status).  |
+| `41`   | Request members  | Sent        | [Finds members of a space](#find-members).        |
+| `69`   | Typing           | Sent        | [Shows that your bot is typing](#show-typing).    |
+
+The gateway closes the connection with code `4009` if a bot sends an opcode that only the apps can use.
+
+## Log in
+
+The gateway starts with opcode `6`:
+
+<Example title="Hello" body={gateway.hello} />
+
+Answer with opcode `2` and your token, with `Bot` in front of it. You have 90 seconds.
+
+<Example
+  title="Identify, the d part"
+  body={gateway.identify}
+  schema={gatewayIdentifyPayload}
+/>
+
+If the token is right, you get the `READY` event:
+
+<Example title="READY, shortened" body={gateway.ready} />
+
+| Field           | What it is                                                                |
+| --------------- | ------------------------------------------------------------------------- |
+| `sessionId`     | You need it to [resume](#get-missed-events-back).                         |
+| `applicationId` | You need it to register [slash commands](/commands/slash-commands/).      |
+| `user`          | Your bot's own account.                                                   |
+| `spaces`        | The spaces your bot is in, with their roles and the channels it can view. |
+
+## Heartbeats
+
+Send opcode `1` every `heartbeatInterval` milliseconds. The gateway answers each one with opcode `7`. After 90 seconds without a heartbeat, it closes the connection with code `4000`.
+
+Watch the answers too. If the last heartbeat got no answer by the time you send the next one, the connection is dead, even if your WebSocket still looks open. Close it and connect again.
+
+## Get missed events back
+
+Connections drop now and then, for example when Mutualzz is updated. The gateway remembers your session for 2 minutes and keeps its last 500 events. If you come back in time, you get everything you missed.
+
+Remember the `sessionId` from `READY` and the highest `s` you have seen. On the new connection, wait for opcode `6` and send opcode `3` instead of opcode `2`:
+
+<Example
+  title="Resume, the d part"
+  body={gateway.resume}
+  schema={gatewayResumePayload}
+/>
+
+<FieldTable
+  title="Resume"
+  schema={gatewayResumePayload}
+  about={{
+    token: "Your token, with Bot in front of it.",
+    sessionId: "The sessionId from the READY event.",
+    seq: "The highest s you have seen.",
+  }}
+/>
+
+You get the missed events, then a `RESUME` event. There is no new `READY`.
+
+If it's too late, you get opcode `5` and the connection closes with code `4001`. Forget the session, connect again and log in with opcode `2`. The missed events are gone, but `READY` has the current state of your spaces.
+
+:::note
+While your bot resumes, a new event can arrive before the missed ones, and an event can arrive twice. If doing something twice would be a problem, remember the ids you already handled.
+:::
+
+This `connect` function does all of that. It replaces the one from [Make your first bot](/getting-started/):
+
+<Code code={resumeCode} lang="js" title="bot.mjs" />
+
+## Events
+
+Your bot gets events from the spaces it's in. Events about messages, threads and forums only come from channels it can view.
+
+Lists that change in bulk arrive as one event with a list in `d`.
+
+### Your bot
+
+| Event                    | When you get it                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `READY`                  | Your bot logged in.                                                                                                                                                                                                             |
+| `RESUME`                 | Your bot is back, and the missed events were sent.                                                                                                                                                                              |
+| `INTERACTION_CREATE`     | Someone used a [command](/commands/slash-commands/), is typing in an option with [autocomplete](/commands/slash-commands/#autocomplete), used a [button, a menu](/components/overview/) or sent a [modal](/components/modals/). |
+| `APPLICATION_BOT_UPDATE` | The settings on your **Bot** page changed.                                                                                                                                                                                      |
+| `SPACE_MEMBERS_CHUNK`    | The answer when you [ask for members](#find-members).                                                                                                                                                                           |
+
+### Spaces and roles
+
+| Event          | When you get it                                                            |
+| -------------- | -------------------------------------------------------------------------- |
+| `SPACE_CREATE` | Your bot was added to a space.                                             |
+| `SPACE_UPDATE` | The space changed, for example its name.                                   |
+| `SPACE_DELETE` | The space was deleted, or your bot was removed from it. Only has the `id`. |
+| `ROLE_CREATE`  | A role was created.                                                        |
+| `ROLE_UPDATE`  | A role changed.                                                            |
+| `ROLE_DELETE`  | A role was deleted. Has its `id` and `spaceId`.                            |
+
+### Members
+
+| Event                        | When you get it                                                      |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `SPACE_MEMBER_ADD`           | Someone joined.                                                      |
+| `SPACE_MEMBER_UPDATE`        | A member changed, for example their nickname.                        |
+| `SPACE_MEMBER_REMOVE`        | Someone left. `reason` is `kicked` or `banned` if they were removed. |
+| `SPACE_MEMBER_ROLE_ADD`      | Someone got a role. Has the `userId` and `roleId`.                   |
+| `SPACE_MEMBER_ROLE_ADD_BULK` | Several people got a role. Has the `userIds` and `roleId`.           |
+| `SPACE_MEMBER_ROLE_REMOVE`   | Someone lost a role. Has the `userId` and `roleId`.                  |
+
+### Channels
+
+| Event                   | When you get it                                                          |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `CHANNEL_CREATE`        | A channel was created.                                                   |
+| `CHANNEL_UPDATE`        | A channel changed.                                                       |
+| `CHANNEL_UPDATE_BULK`   | Several channels changed, for example their order.                       |
+| `CHANNEL_DELETE`        | A channel was deleted. Has its `id` and `spaceId`.                       |
+| `CHANNEL_DELETE_BULK`   | Several channels were deleted, for example with their category.          |
+| `THREAD_CREATE`         | A thread or forum post was created.                                      |
+| `THREAD_UPDATE`         | A thread or forum post changed.                                          |
+| `THREAD_DELETE`         | A thread or forum post was deleted.                                      |
+| `THREAD_MEMBERS_UPDATE` | People joined or left a thread. Has `addedUserIds` and `removedUserIds`. |
+| `FORUM_UPDATE`          | The settings or tags of a forum changed.                                 |
+
+### Messages
+
+| Event                           | When you get it                                                   |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `MESSAGE_CREATE`                | Someone sent a message. You also get the messages your bot sends. |
+| `MESSAGE_UPDATE`                | A message changed, for example because it was edited.             |
+| `MESSAGE_DELETE`                | A message was deleted. Has its `id` and `channelId`.              |
+| `MESSAGE_DELETE_BULK`           | Several messages were deleted at once.                            |
+| `MESSAGE_REACTION_ADD`          | Someone reacted. Has the `messageId`, `userId` and `emoji`.       |
+| `MESSAGE_REACTION_REMOVE`       | Someone took their reaction back, or it was removed.              |
+| `MESSAGE_REACTION_REMOVE_ALL`   | All reactions were removed from a message.                        |
+| `MESSAGE_REACTION_REMOVE_EMOJI` | All reactions with one emoji were removed.                        |
+
+:::caution
+`MESSAGE_CREATE` also arrives for your bot's own messages. Compare `authorId` with your bot's id before you answer, or your bot can end up talking to itself. See [Answer a message](/messages/#answer-a-message).
+:::
+
+### Hidden message text
+
+Unless **Read Message Content** is on, `content` is empty and lists like `attachments` and `components` have nothing in them. You still see everything in messages that mention your bot, in its own messages and in a message that someone uses a [message command](/commands/menu-commands/#on-a-message) on. When you change the setting, it applies right away, without connecting again.
+
+### What bots don't get
+
+Bots don't get events about typing, online status, voice channels, bans or direct messages.
+
+## Find members
+
+Send opcode `41` to look up members of a space:
+
+<Example
+  title="Request members, the d part"
+  body={gateway.membersRequest}
+  schema={gatewayRequestSpaceMembersPayload}
+/>
+
+<FieldTable
+  title="Request members"
+  schema={gatewayRequestSpaceMembersPayload}
+  about={{
+    nonce:
+      "Your own text. The answer has the same one, so you know which request it belongs to.",
+    spaceId:
+      "The space to look in. Only optional with query: without it, you search every space your bot is in.",
+    userIds: "Find these people.",
+    query: "Find people by nickname, name or username.",
+    roleId: "Find the members with this role.",
+    limit:
+      "The most members you want back. A search with query returns up to 100.",
+  }}
+/>
+
+Send exactly one of `userIds`, `query` and `roleId`. The answer is an event:
+
+<Example title="The answer, without the members" body={gateway.membersAnswer} />
+
+`notFound` has the `userIds` that aren't in the space. If the request fails, `ok` is `false` and `message` says why.
+
+## Change the status
+
+Your bot shows as online while it's connected. Send opcode `10` to change that:
+
+<Example title="Presence update, the d part" body={gateway.presence} />
+
+`status` is `online`, `idle`, `dnd` or `invisible`. `activities` can have up to 5 entries:
+
+| Type        | Fields                                |
+| ----------- | ------------------------------------- |
+| `custom`    | `state`: the text of the status       |
+| `playing`   | `name`: what your bot is playing      |
+| `listening` | `name`: what your bot is listening to |
+
+Texts can have up to 128 characters. Send the status again after each `READY`. After a quick restart, your bot can still show its old status for about 20 seconds.
+
+## Show typing
+
+Send opcode `69` when an answer takes a while. Your bot needs the **View Channels** and **Send Messages** permissions there. Send it again every 8 seconds for as long as your bot is working.
+
+<Example
+  title="Typing, the d part"
+  body={gateway.typing}
+  schema={gatewayTypingStartPayload}
+/>
+
+## Encoding and compression
+
+Two parts of the address decide what the messages look like. You can combine them in any way:
+
+| Parameter  | Value         | What you get                                                                                                                       |
+| ---------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `encoding` | `json`        | JSON. Used if you leave it out.                                                                                                    |
+| `encoding` | `etf`         | [Erlang's binary format](https://www.erlang.org/doc/apps/erts/erl_ext_dist.html). Messages have the same parts, with text as keys. |
+| `compress` | `none`        | No compression.                                                                                                                    |
+| `compress` | `zlib-stream` | Every message is compressed with zlib. **Used if you leave it out.**                                                               |
+
+`encoding` counts in both directions: with `etf`, your bot has to send ETF too. With `zlib-stream`, your bot can send its messages compressed or not.
+
+For most bots, `json` with `zlib-stream` is the best choice. Compressed messages are often much smaller, and Node.js can read them without extra packages. To use it in the code from this page:
+
+1. Change the address to `/?encoding=json&compress=zlib-stream`.
+2. Add `import { inflateSync } from "node:zlib";` at the top.
+3. Replace `const text = …` with:
+
+```js
+const text = inflateSync(Buffer.from(data)).toString();
+```
+
+:::note
+This is different from Discord. There, `zlib-stream` is one stream for the whole connection. Here, every message is complete on its own, so decompress each one separately. Code that shares one zlib stream between messages won't work.
+:::
+
+## Limits
+
+These count per connection. If you go over one, the connection closes with code `4008`.
+
+| What you send       | Limit            |
+| ------------------- | ---------------- |
+| Everything together | 1200 per minute  |
+| Identify            | 1 per minute     |
+| Resume              | 5 per minute     |
+| Heartbeat           | 30 per minute    |
+| Presence update     | 6 per 10 seconds |
+| Request members     | 240 per minute   |
+| Typing              | 120 per minute   |
+
+The gateway also drops connections that read too slowly. Don't let slow work hold up reading new messages.
+
+## Close codes
+
+| Code   | What happened                                                                        | What to do                                          |
+| ------ | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `1000` | Something went wrong on our side.                                                    | Connect again and resume.                           |
+| `1008` | No `user-agent` header, or your bot didn't log in within 90 seconds.                 | Fix your code.                                      |
+| `1012` | The gateway is restarting.                                                           | Connect again and resume.                           |
+| `4000` | No heartbeat arrived in time, or your bot resumed the session on another connection. | Connect again and resume, unless you already did.   |
+| `4001` | The session can't be resumed.                                                        | Connect again and log in.                           |
+| `4002` | Your bot sent something before it logged in.                                         | Fix your code.                                      |
+| `4004` | The token is wrong.                                                                  | Check the token. Don't try again with the same one. |
+| `4008` | You sent too much.                                                                   | Slow down, then connect again and resume.           |
+| `4009` | Your bot sent an opcode that bots can't use.                                         | Fix your code.                                      |
+| `4010` | Your bot was logged out, for example because its token was reset.                    | Use the new token.                                  |
+
+Any other code, like `1006`, means that the connection dropped. Connect again and resume.
+
+Wait a few seconds before you connect again, so that your bot doesn't hammer the gateway when something is wrong.

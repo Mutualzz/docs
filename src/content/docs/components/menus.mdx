@@ -1,0 +1,139 @@
+---
+title: Menus and pickers
+description: Let people pick options, members, roles, channels, dates or emojis.
+---
+
+import { ChannelType, DatePickerStyle } from "@mutualzz/types";
+import {
+  messageComponentSchemas,
+  validateMessageBodyPut,
+} from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import FieldTable from "../../../components/FieldTable.astro";
+import {
+  datePicker,
+  emojiPicker,
+  pickerMenus,
+  stringMenu,
+} from "../../../examples/bodies";
+import {
+  datePicked,
+  emojiPicked,
+  mentionablesPicked,
+  optionsPicked,
+} from "../../../examples/events";
+import { dates, emoji, menu, messageField, option } from "../../../util/about";
+
+Menus and pickers let people choose something. Each one takes a whole row. Your bot gets an interaction when someone has picked, and has to [answer it](/components/overview/#answering) within 3 seconds.
+
+## String menu
+
+A list of your own options.
+
+<Example title="POST /channels/{channelId}/messages" body={stringMenu} schema={validateMessageBodyPut} />
+
+<FieldTable
+  title="String menu"
+  schema={messageComponentSchemas.stringMenu}
+  about={{
+    ...messageField,
+    ...menu,
+    options: "The options to pick from.",
+    defaultValues: "The values of the options that are picked at first.",
+  }}
+/>
+
+### Option
+
+<FieldTable
+  title="Option"
+  schema={messageComponentSchemas.stringMenu.shape.options.element}
+  about={{ ...option, emoji }}
+/>
+
+### What you get
+
+`values` has the `value` of every picked option:
+
+<Example title="component" body={optionsPicked} />
+
+`maxValues` can't be higher than the number of options. With `minValues` set to `0`, people can clear the menu, and `values` is an empty list.
+
+## Member, role and mentionable menus
+
+These menus fill themselves with the members or roles of the space. A mentionable menu has both.
+
+<Example title="POST /channels/{channelId}/messages" body={pickerMenus} schema={validateMessageBodyPut} />
+
+<FieldTable
+  title="Member, role and mentionable menus"
+  schema={messageComponentSchemas.pickerMenu}
+  about={{
+    ...messageField,
+    ...menu,
+    defaultValues: "The IDs that are picked at first.",
+  }}
+/>
+
+`values` has the picked IDs. A mentionable menu also splits them into `userIds` and `roleIds`:
+
+<Example title="component" body={mentionablesPicked} />
+
+## Channel menu
+
+Shows the channels that the person can see.
+
+<FieldTable
+  title="Channel menu"
+  schema={messageComponentSchemas.channelMenu}
+  names={{ channelTypes: ChannelType }}
+  about={{
+    ...messageField,
+    ...menu,
+    channelTypes: "Show only these kinds of channels. Leave it out to show all of them.",
+    defaultValues: "The IDs of the channels that are picked at first.",
+  }}
+/>
+
+## Date picker
+
+<Example title="POST /channels/{channelId}/messages" body={datePicker} schema={validateMessageBodyPut} />
+
+<FieldTable
+  title="Date picker"
+  schema={messageComponentSchemas.datePicker}
+  names={{ style: DatePickerStyle }}
+  about={{
+    ...messageField,
+    ...dates,
+    placeholder: "Shown while nothing is picked.",
+  }}
+/>
+
+`min`, `max` and `value` have to match the style:
+
+- A day looks like `2027-03-14`.
+- A day and time look like `2027-03-14T18:00:00Z`. You can use another time zone, like `+02:00`. You always get UTC back.
+
+<Example title="component" body={datePicked} />
+
+## Emoji picker
+
+People can pick a normal emoji or a custom one.
+
+<Example title="POST /channels/{channelId}/messages" body={emojiPicker} schema={validateMessageBodyPut} />
+
+<FieldTable
+  title="Emoji picker"
+  schema={messageComponentSchemas.emojiPicker}
+  about={{
+    ...messageField,
+    type: "Always the emoji picker type.",
+    placeholder: "Shown while nothing is picked.",
+    emoji: "The emoji that is picked at first. See [Emojis](/components/buttons/#emojis).",
+  }}
+/>
+
+A custom emoji also has an `id`, and `animated` tells you if it moves:
+
+<Example title="component" body={emojiPicked} />

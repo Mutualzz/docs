@@ -1,0 +1,249 @@
+---
+title: Messages
+description: Send, read, edit and delete messages, add files, reactions and pins.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import {
+  validateMessageBodyPatch,
+  validateMessageBodyPut,
+  validateReactionEmojiBody,
+} from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import FieldTable from "../../components/FieldTable.astro";
+import fileCode from "../../examples/file.js?raw";
+import mentionCode from "../../examples/mention.js?raw";
+import * as messages from "../../examples/messages";
+
+This page is about messages that your bot sends on its own. To answer a command or a button, [reply to the interaction](/components/overview/#answering) instead.
+
+Your bot needs permissions for most of this. See [what each action needs](/permissions/#what-each-action-needs).
+
+## Send a message
+
+`POST /channels/{channelId}/messages`
+
+<Example
+  title="Send a message"
+  body={messages.sent}
+  schema={validateMessageBodyPut}
+/>
+
+You get the new message back, with status `201`. Keep its `id` if you want to change it later.
+
+<FieldTable
+  title="Message"
+  schema={validateMessageBodyPut.pick({
+    content: true,
+    repliedToId: true,
+    mentionReply: true,
+    expressionIds: true,
+    nonce: true,
+  })}
+  about={{
+    content: "The text. See [Formatting](#formatting).",
+    repliedToId: "The message to [reply to](#reply-to-a-message). It has to be in the same channel.",
+    mentionReply: "Whether the person you reply to gets mentioned. They do unless you send false.",
+    expressionIds: "The IDs of up to 3 stickers. Stickers from other spaces need the Use External Stickers permission.",
+    nonce: "A whole number as text that you make up. If you send the same one twice in a channel, no second message is sent and you get the first one back.",
+  }}
+/>
+
+You can also add `components` for [buttons and menus](/components/overview/), and [files](#send-files). A message needs text, a sticker or a file. Components alone aren't enough.
+
+You can send messages in text channels, voice channels and threads. A new post in a forum is a thread with its own route, so you can't send a message to the forum itself.
+
+## Formatting
+
+| You write | People see |
+| --- | --- |
+| `**bold**` | Bold text |
+| `*italic*` or `_italic_` | Italic text |
+| `__underline__` | Underlined text |
+| `~~strike~~` | Crossed out text |
+| `\|\|spoiler\|\|` | Text that is hidden until someone clicks it |
+| `` `code` `` | Code |
+| `# Title` | A heading |
+| `-# small` | Small text |
+| `> quote` | A quote |
+| `- item` or `1. item` | A list |
+| `[text](https://mutualzz.com)` | A link |
+
+Put a code block between lines with three backticks. To show a character like `*` as it is, put a `\` in front of it.
+
+These parts turn into something people can click or read:
+
+| You write | People see |
+| --- | --- |
+| `<@userId>` | A mention of a person |
+| `<@&roleId>` | A mention of a role |
+| `<#channelId>` | A link to a channel |
+| `</name:commandId>` | A [command](/commands/slash-commands/#link-to-a-command) that people can click |
+| `<:name:emojiId>` | A custom emoji |
+| `<t:1798450000:R>` | A time in their own time zone and language |
+
+For times, use the number of seconds since 1970. The letter at the end picks the look: `t` or `T` for the time, `d` or `D` for the date, `f` or `F` for both, and `R` for something like "in 5 minutes".
+
+`@everyone` and `@here` only notify people if your bot has the **Mention Everyone** permission. A custom emoji from another space needs **Use External Emojis**, or people see its name instead.
+
+:::caution
+If your bot repeats text that someone else wrote, their mentions come with it. A bot with the **Mention Everyone** permission would notify the whole space.
+:::
+
+## Reply to a message
+
+Send `repliedToId`. If the message is gone, your message is sent as a normal one.
+
+<Example
+  title="Reply without a mention"
+  body={messages.reply}
+  schema={validateMessageBodyPut}
+/>
+
+## Answer a message
+
+Your bot gets a `MESSAGE_CREATE` event for every message in the channels it can view. These are the most useful fields:
+
+<Example title="A message, shortened" body={messages.received} />
+
+| Field | What it is |
+| --- | --- |
+| `type` | `0` for a normal message, `1` for a reply. |
+| `authorId` | Who wrote it. `author` has their profile. |
+| `content` | The text. |
+| `mentions` | Who was mentioned. The `type` is `user`, `role`, `everyone` or `here`. |
+| `repliedToId` | The message it replies to. |
+| `attachments` | The files, with a `filename`, `size`, `contentType` and `url`. |
+| `components` | The [rows](/components/overview/#rows) of buttons and menus. |
+| `edited` | Whether it was edited. |
+
+Other types are notices, not something a person wrote: `5` when a message was pinned, `6` when someone joined and `7` for an AutoMod alert.
+
+Without **Read Message Content**, the text is empty unless the message mentions your bot. See [Hidden message text](/gateway/#hidden-message-text).
+
+This makes [your first bot](/getting-started/) reply when someone mentions it. Replace `handlers` in `bot.mjs` with:
+
+<Code code={mentionCode} lang="js" title="bot.mjs" />
+
+It skips its own messages, and it doesn't mention anyone. Without that, two bots that answer mentions could keep answering each other forever.
+
+## Send files
+
+Send the message as a form (`multipart/form-data`) instead of JSON. Add each file as `attachments`. The other fields go into the same form:
+
+<Code code={fileCode} lang="js" title="Send a file" />
+
+Then, for example:
+
+```js
+await sendFile(channelId, "This week's results", "results.png", "image/png");
+```
+
+- A message can have up to 10 files, each up to 100 MB. Your bot can upload 5 GB a day.
+- Give each file its type, like `image/png`. If a type isn't allowed, the request fails with `400`.
+- Don't set the `content-type` header yourself. `fetch` adds the right one for a form.
+- To hide a file until someone clicks it, add one `attachmentSpoilers` field per file, in the same order, with `true` or `false`.
+- Send `components` as JSON text: `form.append("components", JSON.stringify(components))`.
+- To send stickers, add one `expressionIds[]` field per sticker.
+
+You can't add or remove files when you edit a message.
+
+## Read messages
+
+`GET /channels/{channelId}/messages` returns the newest messages, newest first. Add these to the address to get others:
+
+| Parameter | What you get |
+| --- | --- |
+| `limit` | How many messages: 1-100, or 50 if you leave it out. |
+| `before` | Messages older than this message ID, newest first. |
+| `after` | This message and newer ones, **oldest first**. |
+| `around` | This message with the ones before and after it, oldest first. |
+
+Use one of `before`, `after` and `around` at a time. To go back through a channel, keep asking with the ID of the oldest message you have:
+
+```js
+const older = await request(
+  "GET",
+  `/channels/${channelId}/messages?limit=100&before=${oldestId}`,
+);
+```
+
+## Edit a message
+
+`PATCH /channels/{channelId}/messages/{messageId}` changes one of your bot's own messages. You get the changed message back.
+
+<Example
+  title="Edit a message"
+  body={messages.edited}
+  schema={validateMessageBodyPatch}
+/>
+
+Send `content`, `components` or both. What you leave out stays the same, and an empty `components` list removes them all.
+
+:::caution
+Empty `content` deletes the message if it has no files or stickers, even when it still has components.
+:::
+
+## Delete a message
+
+`DELETE /channels/{channelId}/messages/{messageId}`
+
+Your bot can always delete its own messages. To delete messages from others, it needs **Manage Messages**.
+
+## Reactions
+
+Reactions say which emoji they are about in the body. A normal emoji:
+
+<Example
+  title="A normal emoji"
+  body={messages.normalEmoji}
+  schema={validateReactionEmojiBody}
+/>
+
+A custom emoji:
+
+<Example
+  title="A custom emoji"
+  body={messages.customEmoji}
+  schema={validateReactionEmojiBody}
+/>
+
+All of these start with `/channels/{channelId}/messages/{messageId}`:
+
+| To do this | Send | Body |
+| --- | --- | --- |
+| React | `PUT …/reactions/@me` | The emoji |
+| Take your reaction back | `DELETE …/reactions/@me` | The emoji |
+| Remove someone's reaction | `DELETE …/reactions/{userId}` | The emoji |
+| Remove everyone's reactions with one emoji | `DELETE …/reactions/emoji` | The emoji |
+| Remove all reactions | `DELETE …/reactions` | Nothing |
+
+They answer with status `204` and no body. A message can have up to 20 different emojis.
+
+To see who reacted, use `GET …/reactions?type=unicode&value=🎉`, or `?type=expression&id=` with the ID of a custom emoji. You get up to 25 people. Add `limit` for up to 100, and `after` with the last person's ID for the next page.
+
+## Pins
+
+| To do this | Send |
+| --- | --- |
+| Pin a message | `PUT /channels/{channelId}/messages/{messageId}/pin` |
+| Unpin a message | `DELETE /channels/{channelId}/messages/{messageId}/pin` |
+| See the pinned messages | `GET /channels/{channelId}/messages/pins` |
+
+Pinning also posts a notice in the channel.
+
+## When a message isn't sent
+
+| Status | Why |
+| --- | --- |
+| `400` | Something in the message isn't allowed. The answer says what. This is also what you get when the space's AutoMod blocks it. |
+| `403` | Your bot is missing a permission, or the thread is locked. |
+| `404` | The channel doesn't exist. |
+| `413` | Your bot reached its upload limit for today. |
+| `429` | Your bot is too fast, or slow mode is on. |
+
+Your bot can send 10 messages every 5 seconds in each channel. After that you get `429` with a `retry-after` header: the number of seconds to wait. See [Errors and rate limits](/errors/).
+
+If the channel has slow mode, your bot has to wait like everyone else, unless it has the **Bypass Slowmode** permission. There's no header then, and the seconds are in the body:
+
+<Example title="Slow mode" body={messages.slowMode} />

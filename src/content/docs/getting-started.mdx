@@ -1,0 +1,75 @@
+---
+title: Make your first bot
+description: Create a bot, add it to a space and answer a command.
+---
+
+import { Code, Steps } from "@astrojs/starlight/components";
+import botCode from "../../examples/bot.js?raw";
+
+At the end of this page you have a bot that answers `/ping`. You need [Node.js](https://nodejs.org) 22 or newer and a space that you can manage.
+
+## Create the bot
+
+<Steps>
+
+1. Open **User Settings** → **Developers** and click **New Application**.
+
+2. Open the **Bot** page of your application and click **Create Bot**.
+
+3. Click **Copy Token** and keep the token somewhere safe. It's shown only once. If you lose it, click **Reset Token** to get a new one.
+
+4. Open the **Installation** page, check **View Channels** and **Send Messages**, then copy the **Add Link** and open it. Pick your space and add the bot. See [Invite links](/invite-links/) for more.
+
+</Steps>
+
+:::caution
+Anyone who has the token can control your bot. Don't put it in your code or in a public repository.
+:::
+
+## Write the code
+
+Make a folder with these two files. Put your token in `.env`:
+
+```ini title=".env"
+BOT_TOKEN=your-token
+```
+
+<Code code={botCode} lang="js" title="bot.mjs" />
+
+Start it:
+
+```sh
+node --env-file=.env bot.mjs
+```
+
+When it says your bot is online, type `/ping` in your space.
+
+## What the code does
+
+<Steps>
+
+1. **It connects to the gateway.** Every connection and request needs a `user-agent` header. Without one, the gateway closes the connection.
+
+2. **It logs in.** The gateway sends opcode `6` (hello) first. The bot answers with opcode `2` (identify) and its token, written as `Bot your-token`.
+
+3. **It sends heartbeats.** The hello message has a `heartbeatInterval` in milliseconds. The bot sends opcode `1` that often, or the gateway closes the connection.
+
+4. **It registers its commands.** The `READY` event has the bot's `applicationId`. The `PUT` request replaces the whole list of commands, so always send all of them.
+
+5. **It answers.** When someone uses a command, the bot gets an `INTERACTION_CREATE` event with a `token`. It uses that token to reply.
+
+</Steps>
+
+If the connection drops, the code connects again after 5 seconds. Events from that time are lost, unless your bot [gets them back](/gateway/#get-missed-events-back). These close codes mean that trying again won't help:
+
+| Code | Meaning |
+| --- | --- |
+| `4004` | The token is wrong. |
+| `4009` | The bot sent an opcode that bots can't use. |
+| `4010` | The bot was logged out, for example because its token was reset. |
+
+## Reading messages
+
+By default, a bot sees the text of a message only when the message mentions it or when the bot wrote it. To read every message in the channels it can view, turn on **Read Message Content** on the **Bot** page. Commands, buttons, menus and modals work without it.
+
+Next: [add buttons and menus to your messages](/components/overview/).

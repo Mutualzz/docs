@@ -1,0 +1,84 @@
+---
+title: Errors and rate limits
+description: What the status codes mean, how fast your bot can be, and how to try again.
+---
+
+import { Code } from "@astrojs/starlight/components";
+import Example from "../../components/Example.astro";
+import * as spaces from "../../examples/spaces";
+import retryCode from "../../examples/retry.js?raw";
+
+This page is about the REST API. The gateway has its own [limits](/gateway/#limits) and [close codes](/gateway/#close-codes).
+
+## Errors
+
+When something goes wrong, you get a status of `400` or higher and a body that says why:
+
+<Example title="A wrong value, status 400" body={spaces.invalid} />
+
+`message` is always there, except when your bot is [too fast](#rate-limits). `errors` lists the fields that are wrong, with the name of the field in `path`. It's often empty.
+
+| Status          | What it means                                                            | What to do                                                               |
+| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `400`           | Something in the request isn't allowed.                                  | Fix the request. Trying again won't help.                                |
+| `401`           | The token is missing or wrong.                                           | Check that the header is `Bot` followed by your token.                   |
+| `403`           | Your bot is missing a permission, or bots can't use this address at all. | Tell people [what your bot needs](/permissions/#what-each-action-needs). |
+| `404`           | It doesn't exist, or it was deleted.                                     | Forget the ID.                                                           |
+| `409`           | It already exists, for example a thread for this message.                | Use the one that's there.                                                |
+| `413`           | Your bot reached its upload limit for today.                             | Try again tomorrow.                                                      |
+| `429`           | Your bot is too fast.                                                    | [Wait, then try again](#rate-limits).                                    |
+| `500` or higher | Something went wrong on our side.                                        | Try again a little later.                                                |
+
+If you get "Bots can't use this endpoint", the address is either misspelled or only meant for people.
+
+Show the `message` in your logs, not in the chat. People can't do much with it.
+
+## Rate limits
+
+Every address has its own limit. It counts for your bot, across all places where it runs, and for the exact address with its IDs. Sending messages in one channel doesn't slow your bot down in another one, and kicking one person doesn't count towards kicking the next.
+
+| Address                                     | Limit                                         |
+| ------------------------------------------- | --------------------------------------------- |
+| Send a message                              | 10 per 5 seconds                              |
+| Edit or delete a message                    | 20 per minute each                            |
+| Read messages                               | 60 per minute                                 |
+| Add a reaction, or remove one               | 20 per 5 seconds each                         |
+| Remove all reactions, or all with one emoji | 10 per minute each                            |
+| Pin or unpin a message                      | 20 per minute each                            |
+| Show typing                                 | 5 per 10 seconds                              |
+| Reply to an interaction, or change a reply  | 50 per 10 seconds each                        |
+| Send autocomplete choices                   | 100 per 10 seconds                            |
+| Create a thread or forum post               | 10 per minute each                            |
+| Change a thread                             | 30 per minute                                 |
+| Kick, time out, or give or take a role      | 30 per minute each                            |
+| Ban or unban                                | 10 per minute each                            |
+| Look up a space, role, member or channel    | 60 per minute                                 |
+| Register commands                           | 10 per minute, or 30 per minute for one space |
+| Change the name or avatar                   | 5 per minute                                  |
+
+These can change. Don't build them into your code. Read the headers of the answers instead:
+
+| Header                | What it is                                    |
+| --------------------- | --------------------------------------------- |
+| `ratelimit-limit`     | How many requests you have.                   |
+| `ratelimit-remaining` | How many are left.                            |
+| `ratelimit-reset`     | The seconds until you have all of them again. |
+| `retry-after`         | Only with status `429`: the seconds to wait.  |
+
+The body of a `429` is different from other errors:
+
+<Example title="Too fast, status 429" body={{ error: "Too many requests" }} />
+
+If a channel has slow mode, you also get `429`, but without `retry-after` and with a normal error body. See [When a message isn't sent](/messages/#when-a-message-isnt-sent).
+
+## Try again on its own
+
+This `request` waits and tries again when your bot is too fast. It replaces the one from [Make your first bot](/getting-started/):
+
+<Code code={retryCode} lang="js" title="bot.mjs" />
+
+It gives up after 3 more tries, so a mistake in your code can't keep it busy forever.
+
+:::tip
+If you often get `429`, send less. For example, change one message a few times instead of sending many, and use [events](/gateway/#events) instead of asking again and again.
+:::

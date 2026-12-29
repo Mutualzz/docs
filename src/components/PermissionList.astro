@@ -1,0 +1,68 @@
+---
+import { permissionFlags, type PermissionFlag } from "@mutualzz/bitfield";
+import { resources, spacePermissionGroups } from "@mutualzz/i18n";
+
+const readText = (key: string) => {
+  const text = key
+    .split(".")
+    .reduce<unknown>(
+      (entry, part) => (entry as Record<string, unknown> | undefined)?.[part],
+      resources.en.space,
+    );
+  if (typeof text !== "string") throw new Error(`No English text for ${key}`);
+  return text;
+};
+
+const readNumber = (flag: string) => {
+  const bits = permissionFlags[flag as PermissionFlag];
+  if (bits === undefined) throw new Error(`Unknown permission ${flag}`);
+  return bits.toString();
+};
+
+const groups = spacePermissionGroups.map(({ id, titleKey, items }) => ({
+  id: `list-${id}`,
+  title: readText(titleKey),
+  permissions: items.map(({ flag, labelKey, descriptionKey }) => ({
+    label: readText(labelKey),
+    description: readText(descriptionKey),
+    value: readNumber(flag),
+  })),
+}));
+---
+
+{
+  groups.map(({ id, title, permissions }) => (
+    <>
+      <h3 id={id}>{title}</h3>
+      <table aria-labelledby={id}>
+        <thead>
+          <tr>
+            <th scope="col">Permission</th>
+            <th scope="col">Number</th>
+          </tr>
+        </thead>
+        <tbody>
+          {permissions.map(({ label, description, value }) => (
+            <tr>
+              <td>
+                <strong>{label}</strong>
+                <span class="description">{description}</span>
+              </td>
+              <td>
+                <code>{value}</code>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))
+}
+
+<style>
+  .description {
+    display: block;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+title: Buttons
+description: Buttons, link buttons, emojis and overflow menus.
+---
+
+import {
+  ButtonStyle,
+  MAX_OVERFLOW_ITEMS,
+  OverflowItemStyle,
+} from "@mutualzz/types";
+import {
+  messageComponentSchemas,
+  validateMessageBodyPut,
+} from "@mutualzz/validators";
+import Example from "../../../components/Example.astro";
+import FieldTable from "../../../components/FieldTable.astro";
+import {
+  buttons,
+  emojiButtons,
+  overflowMenu,
+} from "../../../examples/bodies";
+import { disabled, emoji, messageField } from "../../../util/about";
+
+export const actionAbout = {
+  ...messageField,
+  type: "Always the button type.",
+  style: "The color of the button.",
+  label: "The text on the button.",
+  emoji,
+};
+
+export const linkAbout = {
+  type: "Always the button type.",
+  style: "Always the link style.",
+  label: "The text on the button.",
+  url: "The page to open. Starts with http:// or https://.",
+  emoji,
+  disabled,
+};
+
+export const group = messageComponentSchemas.overflowMenu.shape.groups.element;
+
+export const [actionItem, linkItem] = group.shape.items.element.options;
+
+export const itemAbout = {
+  type: "Always the overflow item type. You can leave it out.",
+  label: "The text of the item.",
+  description: "A second line under the label.",
+  emoji,
+};
+
+A button sends your bot an interaction when someone clicks it. [Answer it](/components/overview/#answering) within 3 seconds.
+
+<Example title="POST /channels/{channelId}/messages" body={buttons} schema={validateMessageBodyPut} />
+
+## Button
+
+A button needs a label, an emoji or both.
+
+<FieldTable
+  title="Button"
+  schema={messageComponentSchemas.actionButton}
+  names={{ style: ButtonStyle }}
+  about={actionAbout}
+/>
+
+## Link button
+
+A link button opens a page. Your bot doesn't hear about the click, so it has a `url` instead of a `customId`.
+
+<FieldTable
+  title="Link button"
+  schema={messageComponentSchemas.linkButton}
+  names={{ style: ButtonStyle }}
+  about={linkAbout}
+/>
+
+## Emojis
+
+Send a normal emoji as `name`, or a custom emoji as `id`:
+
+<Example title="POST /channels/{channelId}/messages" body={emojiButtons} schema={validateMessageBodyPut} />
+
+To use a custom emoji from another space, your bot needs the **Use External Emojis** permission. Emojis work the same way on menu options and overflow items.
+
+## Overflow menu
+
+An overflow menu is a **⋯** button with a list of actions behind it. It sits in a row with other buttons and has up to {MAX_OVERFLOW_ITEMS} items in total, split into groups.
+
+<Example title="POST /channels/{channelId}/messages" body={overflowMenu} schema={validateMessageBodyPut} />
+
+<FieldTable
+  title="Overflow menu"
+  schema={messageComponentSchemas.overflowMenu}
+  about={{
+    type: "Always the overflow menu type.",
+    groups: "Groups of items, with a line between them.",
+  }}
+/>
+
+### Group
+
+<FieldTable
+  title="Group"
+  schema={group}
+  about={{
+    label: "Shown above the items.",
+    items: "The items in this group.",
+  }}
+/>
+
+### Item
+
+When someone picks an item, your bot gets the same interaction as for a button, with the `customId` of the item.
+
+<FieldTable
+  title="Item"
+  schema={actionItem}
+  names={{ style: OverflowItemStyle }}
+  about={{ ...messageField, ...itemAbout, style: "How the item looks." }}
+/>
+
+### Link item
+
+<FieldTable
+  title="Link item"
+  schema={linkItem}
+  names={{ style: OverflowItemStyle }}
+  about={{
+    ...itemAbout,
+    disabled,
+    style: "Always the link style.",
+    url: "The page to open. Starts with http:// or https://.",
+  }}
+/>

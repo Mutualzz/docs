@@ -1,0 +1,48 @@
+---
+title: Invite links
+description: How the link that adds your bot to a space works, and what you can put in it.
+---
+
+People add your bot by opening a link and picking a space. They need the **Manage Space** permission there.
+
+## Get the link
+
+Open the **Installation** page of your application, check what your bot needs and copy the **Add Link**. The link changes as you check permissions:
+
+```txt
+https://mutualzz.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=bot&permissions=1536
+```
+
+A link you already shared keeps asking for its own permissions, even if you change them on the page later.
+
+If you want to change them without sharing a new link, use one that only has the ID of your application. It always asks for the permissions you saved on the **Installation** page:
+
+```txt
+https://mutualzz.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID
+```
+
+## What you can put in a link
+
+| Name | What it does |
+| --- | --- |
+| `client_id` | The ID of your application. Required. |
+| `scope` | `bot`. You can add `applications.commands` after a space (`bot%20applications.commands`), but it changes nothing: a bot can always have slash commands. |
+| `permissions` | What the bot asks for, as one number. See [Permission numbers](/permissions/#permission-numbers). |
+| `space_id` | The space that is already picked when the page opens. |
+| `disable_space_select` | `true` to keep people from picking another space. Only works together with `space_id`. |
+
+A link with `scope` but no `permissions` asks for nothing.
+
+Whoever opens the link sees what your bot asks for and can uncheck anything. They can only give permissions that they have themselves, so your bot may join with less than you asked for.
+
+## If you know Discord's links
+
+The link works the same way, with three differences:
+
+- `guild_id` is called `space_id`, and `disable_guild_select` is called `disable_space_select`.
+- The permission numbers are different, so don't copy them from a Discord link.
+- `bot` and `applications.commands` are the only scopes. A link with any other scope shows an error.
+
+## Who can use the link
+
+By default only you can add your bot. To let others add it, check **Public Bot** on the **Bot** page.

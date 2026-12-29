@@ -1,0 +1,132 @@
+---
+title: Threads and forums
+description: Create threads and forum posts, change them, and add people.
+---
+
+import {
+  validateForumPostBodyCreate,
+  validateMessageBodyPut,
+  validateThreadBodyCreate,
+  validateThreadBodyUpdate,
+} from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import FieldTable from "../../components/FieldTable.astro";
+import * as spaces from "../../examples/spaces";
+
+A thread is a small channel inside a text channel. A post in a forum is a thread too. That means everything on the [Messages](/messages/) page works in them: use the thread's ID as the `channelId`.
+
+What your bot needs for each action is on the [Permissions](/permissions/#threads-and-forums) page.
+
+## Create a thread
+
+`POST /channels/{channelId}/threads`
+
+<Example
+  title="Create a thread"
+  body={spaces.thread}
+  schema={validateThreadBodyCreate}
+/>
+
+<FieldTable
+  title="New thread"
+  schema={validateThreadBodyCreate}
+  about={{
+    name: "The name, 1-100 characters.",
+    messageId: "Start the thread from this message. It has to be in the same channel, and a message can only have one thread.",
+    private: "Makes a private thread. Only people who were added and moderators see it. Threads from a message are always public.",
+    invitable: "For private threads: whether everyone in the thread can add people. They can unless you send false.",
+    autoArchiveMinutes: "How long nobody has to write until the thread is archived: 60, 1440 (a day), 4320 (3 days) or 10080 (a week). A day if you leave it out.",
+    rateLimitPerUser: "Slow mode in seconds, up to 21600 (6 hours).",
+  }}
+/>
+
+You get the thread back, with status `201`. Your bot is in it from the start.
+
+<Example title="A thread, shortened" body={spaces.threadCreated} />
+
+If the message already has a thread, you get status `409`.
+
+## Create a forum post
+
+`POST /channels/{channelId}/forum-posts`, with the ID of the forum:
+
+<Example
+  title="Create a post"
+  body={spaces.forumPost}
+  schema={validateMessageBodyPut.extend(validateForumPostBodyCreate.shape)}
+/>
+
+<FieldTable
+  title="New post"
+  schema={validateForumPostBodyCreate}
+  about={{
+    name: "The title, 1-100 characters.",
+    appliedTagIds: "The IDs of up to 5 tags.",
+  }}
+/>
+
+The other fields are the ones of a [normal message](/messages/#send-a-message). A post needs `content` or a file. To add files, [send a form](/messages/#send-files) and put `appliedTagIds` in it as JSON text.
+
+You get two things back: the `thread`, and the first `message`. Both have the same ID.
+
+### Tags
+
+`GET /channels/{channelId}/forum` returns the settings of a forum. Its `tags` have an `id` and a `name`. Tags with `moderated` can only be used with the **Manage Threads** permission.
+
+Some forums want at least one tag. Without it, you get status `400` with "This forum requires a tag".
+
+## Change a thread
+
+`PATCH /channels/{threadId}/thread`. Send only what you want to change:
+
+<Example
+  title="Archive a thread"
+  body={spaces.threadArchived}
+  schema={validateThreadBodyUpdate}
+/>
+
+<FieldTable
+  title="Changes"
+  schema={validateThreadBodyUpdate}
+  about={{
+    name: "The new name.",
+    archived: "true archives the thread, false opens it again.",
+    autoArchiveMinutes: "The same choices as for a new thread.",
+    appliedTagIds: "Only for forum posts. Replaces all tags of the post.",
+    invitable: "Only for private threads. Needs Manage Threads unless it's your bot's own thread.",
+    locked: "Nobody can write in a locked thread, except with Manage Threads. Needs Manage Threads.",
+    rateLimitPerUser: "Slow mode in seconds. Needs Manage Threads.",
+    pinned: "Only for forum posts: keeps the post at the top. Needs Manage Threads.",
+  }}
+/>
+
+In its own threads, your bot can change `name`, `archived`, `autoArchiveMinutes`, `appliedTagIds` and `invitable` without any permission. In threads from others, it needs **Manage Threads** for everything.
+
+An archived thread opens again on its own when someone writes in it.
+
+## Find threads
+
+`GET /channels/{channelId}/threads` returns the open threads of a channel or forum in `threads`, the ones with the newest messages first. You only see private threads that your bot is in, unless it has **Manage Threads**.
+
+| Parameter | What it does |
+| --- | --- |
+| `archived=true` | Returns the archived threads instead, the ones archived last first. |
+| `limit` | How many archived threads: 1-50, or 25 if you leave it out. |
+| `before` | Archived threads from before this time. Use `archivedAt` from the last thread you got to see the next page. |
+| `tagIds` | Only forum posts with one of these tags. Put a comma between the IDs. |
+
+`hasMore` is `true` when there are more archived threads.
+
+For forums, `firstMessages` has the first message of each post.
+
+## People in a thread
+
+| To do this | Send |
+| --- | --- |
+| See who is in it | `GET /channels/{threadId}/thread-members` |
+| Add someone | `PUT /channels/{threadId}/thread-members/{userId}` |
+| Remove someone | `DELETE /channels/{threadId}/thread-members/{userId}` |
+
+Use your bot's own ID to join or leave a thread. Your bot also joins when it writes there, and people join when they get mentioned.
+
+Adding and removing answer with status `204` and no body. The person has to be able to see the channel that the thread is in. To remove someone, your bot needs **Manage Threads** or has to own the private thread.
