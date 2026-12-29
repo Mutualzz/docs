@@ -1,0 +1,98 @@
+---
+title: Without a library
+description: How to send an activity to the Mutualzz desktop app from any language.
+---
+
+The [Rich Presence](/rich-presence/) libraries send JSON over a local connection to the desktop app. If there is none for your language, you can do the same yourself.
+
+## Connect
+
+The app listens on a named pipe on Windows and on a Unix socket on macOS and Linux:
+
+| System          | Address                                                |
+| --------------- | ------------------------------------------------------ |
+| Windows         | `\\.\pipe\mutualzz-ipc-0` to `\\.\pipe\mutualzz-ipc-9` |
+| macOS and Linux | `/tmp/mutualzz-ipc-0` to `/tmp/mutualzz-ipc-9`         |
+
+It uses the first one that is free, usually `0`. Try them in order until one connects. If none does, the app isn't open.
+
+## Message format
+
+Every message has 8 bytes in front of the JSON, in both directions:
+
+| Bytes  | What it is                                              |
+| ------ | ------------------------------------------------------- |
+| 0 to 3 | The opcode, as an unsigned 32-bit number, little-endian |
+| 4 to 7 | The length of the JSON in bytes, in the same format     |
+| 8 on   | The JSON, in UTF-8                                      |
+
+One read can give you half a message or several at once, so go by the length. The app closes the connection if the JSON is longer than 65,536 bytes.
+
+| Opcode | Name      | What it's for                            |
+| ------ | --------- | ---------------------------------------- |
+| `0`    | Handshake | The first message you send               |
+| `1`    | Frame     | Commands and answers                     |
+| `2`    | Close     | Ends the connection. Send `{}` with it.  |
+| `3`    | Ping      | Asks the other side if it's still there  |
+| `4`    | Pong      | The answer to a ping, with the same JSON |
+
+## Say who you are
+
+Send your application ID with opcode `0`:
+
+```json
+{ "clientId": "YOUR_APPLICATION_ID" }
+```
+
+The app answers with opcode `1`:
+
+```json
+{ "cmd": "READY" }
+```
+
+Wait for this before you send anything else. If `clientId` is missing or you send a command first, the app closes the connection.
+
+## Set an activity
+
+Send this with opcode `1`:
+
+```json
+{
+  "cmd": "SET_ACTIVITY",
+  "nonce": "1",
+  "args": {
+    "pid": 12345,
+    "activity": {
+      "name": "My Game",
+      "details": "Level 3",
+      "state": "Exploring the caves",
+      "timestamps": { "start": 1798459200000 }
+    }
+  }
+}
+```
+
+- `nonce` is any text you choose. The answer has the same one, so you know which message it belongs to.
+- `pid` is the process ID of your program.
+- `activity` has [these fields](/rich-presence/#what-an-activity-can-have), including `url` and `assets`. Send `null` to clear it.
+
+The answer has the activity as the app understood it, with cut texts and without the fields it doesn't know:
+
+```json
+{
+  "cmd": "SET_ACTIVITY",
+  "nonce": "1",
+  "data": {
+    "type": "playing",
+    "name": "My Game",
+    "applicationId": "YOUR_APPLICATION_ID",
+    "details": "Level 3",
+    "state": "Exploring the caves",
+    "timestamps": { "start": 1798459200000 }
+  }
+}
+```
+
+If `data` is `null` after you sent an activity, the app couldn't use it.
+
+Keep the connection open while the activity should show. If you get a ping, answer it with a pong.

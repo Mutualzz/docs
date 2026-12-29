@@ -1,0 +1,35 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { readRpcCode } from "../util/botCode";
+
+interface Props {
+  name: string;
+  titles?: { node: string; csharp: string; cpp: string };
+}
+
+const { name, titles } = Astro.props;
+const { typescript, javascript, csharp, cpp } = await readRpcCode(name);
+---
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    <Code
+      code={typescript}
+      lang="ts"
+      title={titles && `${titles.node}.ts`}
+    />
+  </TabItem>
+  <TabItem label="JavaScript">
+    <Code
+      code={javascript}
+      lang="js"
+      title={titles && `${titles.node}.js`}
+    />
+  </TabItem>
+  <TabItem label="C#">
+    <Code code={csharp} lang="csharp" title={titles?.csharp} />
+  </TabItem>
+  <TabItem label="C++">
+    <Code code={cpp} lang="cpp" title={titles?.cpp} />
+  </TabItem>
+</Tabs>

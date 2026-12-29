@@ -10,7 +10,8 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Mutualzz Docs",
-      description: "Build bots for Mutualzz.",
+      description:
+        "Build bots for Mutualzz and show activities from your game or app.",
       logo: { src: "./src/assets/logo.png", alt: "" },
       favicon: "/favicon.png",
       customCss: ["./src/styles/theme.css"],
@@ -62,6 +63,10 @@ export default defineConfig({
                 "components/menus",
                 "components/modals",
               ],
+            },
+            {
+              label: "Rich Presence",
+              items: ["rich-presence", "rich-presence-protocol"],
             },
           ],
         },

@@ -1,0 +1,155 @@
+---
+title: Rich Presence
+description: Show what someone is doing in your game or app on their Mutualzz profile.
+---
+
+import { Code, Steps, TabItem, Tabs } from "@astrojs/starlight/components";
+import RpcCode from "../../components/RpcCode.astro";
+import cmakeLists from "../../examples/rpc/CMakeLists.txt?raw";
+
+With Rich Presence, your game or app tells Mutualzz what the player is doing, like the level they're on or how long they've been playing. It shows up as an activity on their profile.
+
+You don't need a bot, a token or a server. Your program talks to the Mutualzz desktop app on the same computer, on Windows, macOS or Linux. The web and mobile apps can show activities, but programs can't connect to them.
+
+There are libraries for TypeScript, JavaScript, C# and C++. For any other language, see [Without a library](/rich-presence-protocol/).
+
+## Create an application
+
+<Steps>
+
+1. Open **User Settings** → **Developers** and click **New Application**. If you already have a bot, you can use its application.
+
+2. Set the name and icon of your game. They show up in the activity.
+
+3. Click **Copy ID** under **Application ID**.
+
+</Steps>
+
+The ID isn't secret, so it can be in your code.
+
+## Install the library
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    You need [Node.js](https://nodejs.org) 22.18 or newer to run the TypeScript files as they are. The library itself works with Node.js 18 and in Electron, but only in the main process.
+
+    ```sh
+    npm init -y
+    npm pkg set type=module
+    npm install @mutualzz/rpc
+    ```
+
+  </TabItem>
+  <TabItem label="JavaScript">
+    You need [Node.js](https://nodejs.org) 18 or newer. The library also works in Electron, but only in the main process.
+
+    ```sh
+    npm init -y
+    npm pkg set type=module
+    npm install @mutualzz/rpc
+    ```
+
+  </TabItem>
+  <TabItem label="C#">
+    You need .NET 8 or newer.
+
+    ```sh
+    dotnet add package Mutualzz.Rpc
+    ```
+
+  </TabItem>
+  <TabItem label="C++">
+    You need a compiler with C++17 and CMake 3.24 or newer. This file downloads the library and builds `main.cpp`:
+
+    <Code code={cmakeLists} lang="cmake" title="CMakeLists.txt" />
+
+  </TabItem>
+</Tabs>
+
+## Show an activity
+
+Put your application ID in this program, open the Mutualzz desktop app and run it:
+
+<RpcCode
+  name="show"
+  titles={{ node: "index", csharp: "Program.cs", cpp: "main.cpp" }}
+/>
+
+Your profile now shows the activity, with the time counting up from `start`.
+
+It stays as long as your program is connected. When the program disconnects or stops, the activity goes away.
+
+## Change or clear it
+
+Send the whole activity again when something changes. Clearing removes it and keeps the connection open:
+
+<RpcCode name="change" />
+
+If you leave out `timestamps`, `url` or `assets`, the old ones stay. That's why the time keeps counting here without sending `start` again. Leaving out `details` or `state` removes them.
+
+## When Mutualzz isn't open
+
+Connecting fails if the desktop app isn't running, and the connection drops when someone closes it. A game should keep working either way and try again later.
+
+This file remembers the latest activity and sends it within 5 seconds. If that fails, it tries again:
+
+<RpcCode
+  name="presence"
+  titles={{ node: "presence", csharp: "Presence.cs", cpp: "presence.hpp" }}
+/>
+
+Then your game only says what to show:
+
+<RpcCode name="usePresence" />
+
+<Tabs syncKey="language">
+  <TabItem label="TypeScript">
+    To clear the activity, call `showActivity(null)`. The `error` listener has to be there, because Node.js stops the program if nothing listens for errors.
+  </TabItem>
+  <TabItem label="JavaScript">
+    To clear the activity, call `showActivity(null)`. The `error` listener has to be there, because Node.js stops the program if nothing listens for errors.
+  </TabItem>
+  <TabItem label="C#">
+    To clear the activity, call `Presence.Show(null)`. The library only notices a closed app when it sends something, so the activity is sent again every minute.
+
+  </TabItem>
+  <TabItem label="C++">
+    To clear the activity, call `presence.show(std::nullopt)`. The library only notices a closed app when it sends something, so the activity is sent again every minute.
+
+    Connecting and sending wait for an answer, so don't call them from the thread that draws your game.
+
+  </TabItem>
+</Tabs>
+
+## What an activity can have
+
+| Field           | What it does                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | The name of your game. Required, but Mutualzz shows the name of your application instead if the ID belongs to one.                    |
+| `details`       | The first line under the name.                                                                                                        |
+| `state`         | The second line.                                                                                                                      |
+| `type`          | `playing` or `listening`. Without it, it's `playing`.                                                                                 |
+| `timestamps`    | `start` and `end`, in milliseconds since 1970. `playing` shows the time since `start`. `listening` shows a bar from `start` to `end`. |
+| `applicationId` | Another application to show, instead of the one you connected with.                                                                   |
+| `url`           | A link under a `playing` activity. It has to start with `https://`.                                                                   |
+| `assets`        | Your own pictures, see [below](#pictures).                                                                                            |
+
+Texts can have up to 128 characters and links up to 512. Longer ones are cut off.
+
+In C# and C++ the fields have the same names, written the way the language does it.
+
+### Pictures
+
+Without `assets`, a `playing` activity shows the icon of your application. To show something else, like the map someone is on, use links that start with `https://`:
+
+<RpcCode name="pictures" />
+
+`smallImageUrl` is the small round picture in the corner. The texts show up when someone hovers over the pictures.
+
+Mutualzz loads the pictures through its own server, so they have to be reachable from the internet.
+
+## If nothing shows up
+
+- Check that the desktop app is open and logged in.
+- In **User Settings** → **Privacy & Safety** → **Activity**, **Share Game Activity** and **Share Connected App Activity** have to be on. They are by default.
+- People see up to five activities at once, including their custom status and other games. The ones that started last come first.
