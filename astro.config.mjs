@@ -40,6 +40,7 @@ export default defineConfig({
                 "permissions",
                 "errors",
                 "invite-links",
+                "user-installs",
                 "profile",
               ],
             },

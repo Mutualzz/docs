@@ -1,0 +1,97 @@
+---
+title: User installs
+description: Let people add your app for themselves and use its commands in every space and DM.
+---
+
+import { MAX_USER_APP_FOLLOW_UPS } from "@mutualzz/types";
+import { validateApplicationCommands } from "@mutualzz/validators";
+import Example from "../../components/Example.astro";
+import { userInstallCommands } from "../../examples/bodies";
+import { dmCommandUsed } from "../../examples/events";
+
+There are two ways to add your app:
+
+|                         | Space install                                | User install                                    |
+| ----------------------- | -------------------------------------------- | ----------------------------------------------- |
+| Who adds it             | Someone with the **Manage Space** permission | Anyone, for themselves                          |
+| Who sees its commands   | People in that space                         | Only the person who added it                    |
+| Where the commands work | In that space                                | In every space they're in, in DMs and group DMs |
+| Your bot is a member    | Yes                                          | No                                              |
+
+An app can support both. New apps only support space installs.
+
+## Turn it on
+
+Open the **Installation** page of your application, check **User Install** and save. If you uncheck **Space Install** too, nobody can add your app to a space anymore. Spaces that already have it keep it.
+
+People can then open your [add link](/invite-links/) and pick **Add to My Apps**. To skip that choice, share a link for user installs:
+
+```txt
+https://mutualzz.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=applications.commands&integration_type=1
+```
+
+They can remove your app in **User Settings** → **Authorized Apps**. If you turn off **User Install** later, its commands disappear for everyone who added it that way.
+
+By default only you can add your app. To let others add it, check **Public Bot** on the **Bot** page.
+
+## Choose where a command works
+
+Without any settings, a command works for every kind of install that your app supports, and in spaces, DMs and group DMs. Two fields change that:
+
+- `integrationTypes`: `0` for space installs, `1` for user installs.
+- `contexts`: `0` for spaces, `2` for DMs and group DMs.
+
+<Example
+  title="PUT /applications/{applicationId}/commands"
+  body={userInstallCommands}
+  schema={validateApplicationCommands}
+/>
+
+Here, `/remind` works everywhere, but only for people who added the app for themselves. `/clear` only works in spaces that added it.
+
+Use `"integrationTypes": [0]` for commands that need your bot in the space, like moderation. A user install doesn't give your bot access to the space, so those requests would fail. `"contexts": [2]` only makes sense together with user installs, because nobody can add your app to a DM.
+
+Turn on an install type on the **Installation** page before you use it in a command, or you get status `400`.
+
+[Commands for one space](/commands/slash-commands/#commands-for-one-space) can't have these fields, and they don't show up for user installs.
+
+## What your bot gets
+
+The `INTERACTION_CREATE` event looks the same for both. These fields tell you where it comes from:
+
+<Example title="A command in a DM, shortened" body={dmCommandUsed} />
+
+- `context` is where it happened: `0` in a space, `2` in a DM or group DM.
+- `spaceId` is `null` in DMs. Check it before you use it.
+- `authorizingIntegrationOwners` says who added your app. `0` has the ID of the space and `1` the ID of the person. If the space and the person both added it, you get both, and it counts as a space install.
+
+When someone uses a button or menu on a reply, `user` is the person who clicked, and `1` is still the person who added your app.
+
+With a user install, your bot only sees what people send it: the command, its options, and the person or message they used it on. It can't read the channel, look up members or send messages on its own, and it gets no other events from that place.
+
+## Answer
+
+[Answer](/components/overview/#answering) with the token, like any other interaction. A few things are different for user installs:
+
+- You can send your first answer and up to {MAX_USER_APP_FOLLOW_UPS} more replies. After that you get status `400`. Deleting a reply doesn't give you another one.
+- To change or delete a reply, use the token. The normal message routes don't work, because your bot isn't in the channel.
+- Mentions of roles, **@everyone** and **@here** don't notify anyone.
+- If someone removes your app, their open tokens stop working and you get status `404`.
+
+### Replies that only they can see
+
+Some replies are only visible to the person, even without the flag `1`:
+
+- They can't send messages in that channel.
+- They don't have the **Use External Apps** permission there. Everyone has it by default, but a space can turn it off.
+- Someone else in the DM blocked your bot.
+
+You don't get an error. The `flags` of the message you get back include `1` when this happened.
+
+## Who can use it
+
+In a space, people need the **View Channel** and **Use Commands** permissions, and everything in `defaultPermissions`. The [rules of a space](/commands/slash-commands/#rules-of-a-space) are for apps that the space added, so they don't apply here.
+
+In a DM there are no permissions, so `defaultPermissions` does nothing. People can use your commands when they can write in that DM. In both places, [NSFW commands](/commands/slash-commands/#nsfw-commands) only show up in NSFW channels, so never in DMs.
+
+In DMs, a member option only takes people from that DM, and channel and role options can't be filled in. If a command needs one of those, limit it to spaces with `"contexts": [0]`.

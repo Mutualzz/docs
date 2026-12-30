@@ -1,5 +1,6 @@
 import {
   ApplicationCommandOptionType,
+  ApplicationIntegrationType,
   MessageFlags,
   PermissionFlags,
   type RESTPatchAPISpaceMemberTimeoutJSONBody,
@@ -29,6 +30,7 @@ export const timeout: Command = {
     name: "timeout",
     description: "Time someone out",
     defaultPermissions: PermissionFlags.ModerateMembers.toString(),
+    integrationTypes: [ApplicationIntegrationType.SpaceInstall],
     options: [
       {
         type: ApplicationCommandOptionType.User,
@@ -46,9 +48,12 @@ export const timeout: Command = {
     ],
   },
   run: async (interaction) => {
+    const { spaceId } = interaction;
+    if (!spaceId) return;
+
     const { who, minutes = 10 } = readOptions(interaction);
     await reply(interaction, {
-      content: await timeOut(interaction.spaceId, String(who), Number(minutes)),
+      content: await timeOut(spaceId, String(who), Number(minutes)),
       flags: MessageFlags.Ephemeral.toString(),
     });
   },

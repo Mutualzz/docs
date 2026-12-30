@@ -6,9 +6,11 @@ description: Register commands, add options and choose who can use them.
 import {
   ApplicationCommandType,
   ApplicationCommandOptionType,
+  ApplicationIntegrationType,
   ChannelType,
   COMMAND_LOCALES,
   DatePickerStyle,
+  InteractionContextType,
   MAX_APPLICATION_COMMANDS,
   MAX_COMMAND_COOLDOWN_SECONDS,
   MAX_COMMAND_FILES,
@@ -71,7 +73,7 @@ export const numberAbout = {
   maxValue: "The highest number someone can enter.",
 };
 
-People type `/` in a channel to see the commands of the bots in that space. When someone uses one, your bot gets an interaction and answers it.
+People type `/` in a channel to see the commands of the bots in that space, and of the apps they [added for themselves](/user-installs/). When someone uses one, your bot gets an interaction and answers it.
 
 Commands can also be in the right-click menu. See [User and message commands](/commands/menu-commands/).
 
@@ -102,7 +104,11 @@ If both lists have a command with the same name, the space uses its own version.
 <FieldTable
   title="Command"
   schema={applicationCommandSchemas.command}
-  names={{ type: ApplicationCommandType }}
+  names={{
+    type: ApplicationCommandType,
+    integrationTypes: ApplicationIntegrationType,
+    contexts: InteractionContextType,
+  }}
   about={{
     type: "You can leave it out for slash commands. [User and message commands](/commands/menu-commands/) need it.",
     name: "What people type after the /. 1-32 lowercase letters, numbers, - or _.",
@@ -117,6 +123,10 @@ If both lists have a command with the same name, the space uses its own version.
       "Ask people if they're sure before the command is used. See [Confirm first](#confirm-first).",
     cooldown:
       "How many seconds someone has to wait before they can use the command again. See [Cooldowns](#cooldowns).",
+    integrationTypes:
+      "Whether the command works for spaces that added your app, for users who added it for themselves, or both. Leave it out to follow your app's settings. Only for commands that aren't limited to one space.",
+    contexts:
+      "Where people can use the command: in spaces, or in DMs and group DMs. Leave it out for everywhere. Only for commands that aren't limited to one space.",
   }}
 />
 
@@ -163,7 +173,7 @@ The `type` is required too. It decides what people can enter and what your bot g
 
 Types `7` and `8` are for [subcommands](#subcommands).
 
-Mutualzz checks the values before your bot gets them. A member is always in the space, and a channel is always one that the person can see.
+Mutualzz checks the values before your bot gets them. A member is always in the space, and a channel is always one that the person can see. In DMs, a member is someone in that DM, and channel and role options can't be filled in.
 
 ### Text options
 
@@ -367,7 +377,7 @@ Your bot gets an `INTERACTION_CREATE` event with type `0`. The command is in `co
 
 <Example title="command" body={commandUsed} />
 
-Options that the person left empty aren't in the list. The event also has the `user`, `spaceId`, `channelId` and the `token` for your answer.
+Options that the person left empty aren't in the list. The event also has the `user`, `spaceId`, `channelId` and the `token` for your answer. `spaceId` is `null` when the command was used in a DM.
 
 [Answer it](/components/overview/#answering) within 3 seconds, or the person sees that your bot didn't respond. You can reply, reply only to them, open a [modal](/components/modals/) or say that you need more time.
 
@@ -388,9 +398,9 @@ People can see your commands in the language of their app. Add `nameLocalization
 - The languages are {COMMAND_LOCALES.map((locale, index) => (
   <>
   {index > 0 && ", "}
-    <code>{locale}</code>
-    </>
-))}.
+  <code>{locale}</code>
+  </>
+  ))}.
 - Translated names follow the same rules as the original ones, and they have to be different within each language.
 - People see the original when there's no translation. They can also type the original name to find a command.
 - Your bot always gets the original names, so its code stays the same.
@@ -411,6 +421,8 @@ Write `</name:commandId>` in a message to turn a command into something people c
 - People who can't use the command in that channel see its name, but can't click it.
 
 ## Who can use a command
+
+This is about spaces that added your bot. For people who added your app for themselves, see [User installs](/user-installs/#who-can-use-it).
 
 Someone sees your commands in a channel when:
 
@@ -469,7 +481,7 @@ Only the app asks this, so the server doesn't check it. Use `defaultPermissions`
 
 `cooldown` is how many seconds someone has to wait before they can use the same command again, up to {MAX_COMMAND_COOLDOWN_SECONDS} (one day). They see the time that's left, and your bot doesn't get the command until it's over.
 
-- Everyone has their own cooldown, and it's separate in every space. It also applies to the owner and Administrators.
+- Everyone has their own cooldown, and it's separate in every space and DM. It also applies to the owner and Administrators.
 - Subcommands share the cooldown of their command.
 - It starts when someone uses the command, even if your bot doesn't answer.
 - For other rules, like a cooldown for a whole channel, keep track of the time in your bot.

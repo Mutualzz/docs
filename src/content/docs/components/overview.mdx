@@ -7,6 +7,7 @@ import {
   ComponentType,
   MAX_BUTTONS_PER_ROW,
   MAX_COMPONENT_ROWS,
+  MAX_USER_APP_FOLLOW_UPS,
 } from "@mutualzz/types";
 import {
   validateInteractionReply,
@@ -68,7 +69,21 @@ A reply needs `content` and can have `components`. Add the flag `1` to show it o
   schema={validateInteractionReply}
 />
 
-You can send more replies with the same token. To change a reply that only they can see, use `PATCH /interactions/{token}/replies/{messageId}`. Change a normal reply like any other message.
+### Send more replies
+
+After your first answer, send as many replies as you need with the same token and the same request, until the 15 minutes are over. Each one is a new message, and each one can be visible to everyone or only to them.
+
+For [user installs](/user-installs/#answer), the limit is {MAX_USER_APP_FOLLOW_UPS} more replies.
+
+### Change or delete a reply
+
+The answer to your request is the message you sent. Use its `id` with the same token:
+
+`PATCH /interactions/{token}/replies/{messageId}` changes `content`, `components` or both.
+
+`DELETE /interactions/{token}/replies/{messageId}` removes the reply. You get status `204` without a body.
+
+This works for replies that everyone can see and for replies that only they can see, as long as they were sent with this token. When the token has run out, your bot can still [change](/messages/#edit-a-message) and [delete](/messages/#delete-a-message) replies that everyone can see like its other messages, if it's in the space.
 
 ### Change the message
 

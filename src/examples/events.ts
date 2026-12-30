@@ -10,7 +10,9 @@ import {
   type APIUserCommandInteractionData,
   ApplicationCommandOptionType,
   ApplicationCommandType,
+  ApplicationIntegrationType,
   ComponentType,
+  InteractionContextType,
   InteractionType,
 } from "@mutualzz/types";
 
@@ -22,6 +24,10 @@ const envelope = {
   token: "the-interaction-token",
   spaceId: "7123456789012340004",
   channelId: "7123456789012340005",
+  context: InteractionContextType.Space,
+  authorizingIntegrationOwners: {
+    [ApplicationIntegrationType.SpaceInstall]: "7123456789012340004",
+  },
 };
 
 export const buttonUsed = {
@@ -189,4 +195,25 @@ export const messageCommandUsed = {
   },
 } satisfies Omit<APIMessageCommandInteractionData, "targetMessage"> & {
   targetMessage: Partial<APIMessageCommandInteractionData["targetMessage"]>;
+};
+
+export const dmCommandUsed = {
+  op: 0,
+  t: "INTERACTION_CREATE",
+  d: {
+    ...envelope,
+    spaceId: null,
+    context: InteractionContextType.PrivateChannel,
+    authorizingIntegrationOwners: {
+      [ApplicationIntegrationType.UserInstall]: "7123456789012340006",
+    },
+    type: InteractionType.Command,
+    user: { id: "7123456789012340006", username: "robin" },
+    command: {
+      id: "7123456789012340015",
+      type: ApplicationCommandType.Slash,
+      name: "remind",
+      options: [],
+    } satisfies APICommandInteraction["command"],
+  },
 };

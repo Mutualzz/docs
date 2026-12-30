@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 use chrono::{TimeDelta, Utc};
-use mutualzz_api_types::{ApplicationCommandOptionType, MessageFlags, PermissionFlags, Routes};
+use mutualzz_api_types::{
+    ApplicationCommandOptionType, ApplicationIntegrationType, MessageFlags, PermissionFlags, Routes,
+};
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -40,6 +42,7 @@ impl Command for Timeout {
             "name": "timeout",
             "description": "Time someone out",
             "defaultPermissions": PermissionFlags::MODERATE_MEMBERS,
+            "integrationTypes": [ApplicationIntegrationType::SpaceInstall],
             "options": [
                 {
                     "type": ApplicationCommandOptionType::User,

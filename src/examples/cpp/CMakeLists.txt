@@ -16,7 +16,7 @@ FetchContent_Declare(
   URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
 FetchContent_Declare(
   mutualzz-api-types
-  URL https://git.mutualzz.com/mutualzz/mutualzz/releases/download/api-types-v0.1.0/mutualzz-api-types-cpp-0.1.0.tar.gz)
+  URL https://git.mutualzz.com/mutualzz/mutualzz/releases/download/api-types-v0.2.0/mutualzz-api-types-cpp-0.2.0.tar.gz)
 FetchContent_MakeAvailable(ixwebsocket json mutualzz-api-types)
 
 add_executable(bot src/main.cpp)

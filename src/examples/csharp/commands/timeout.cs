@@ -8,6 +8,7 @@ public class Timeout : ICommand
         ["name"] = "timeout",
         ["description"] = "Time someone out",
         ["defaultPermissions"] = PermissionFlags.ModerateMembers.ToString("D"),
+        ["integrationTypes"] = new JsonArray { (int)ApplicationIntegrationType.SpaceInstall },
         ["options"] = new JsonArray
         {
             new JsonObject

@@ -1,6 +1,7 @@
 import {
   ApplicationCommandOptionType,
   ApplicationCommandType,
+  ApplicationIntegrationType,
   ButtonStyle,
   ChannelType,
   ComponentType,
@@ -318,5 +319,19 @@ export const limitedCommands = [
     name: "daily",
     description: "Get your daily coins",
     cooldown: 86400,
+  },
+];
+
+export const userInstallCommands = [
+  {
+    name: "remind",
+    description: "Get a reminder",
+    integrationTypes: [ApplicationIntegrationType.UserInstall],
+  },
+  {
+    name: "clear",
+    description: "Delete the last 100 messages",
+    defaultPermissions: "1048576",
+    integrationTypes: [ApplicationIntegrationType.SpaceInstall],
   },
 ];

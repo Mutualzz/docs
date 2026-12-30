@@ -45,6 +45,7 @@ export const routePages: RoutePage[] = [
     routes: {
       "POST /interactions/{token}/replies": "Reply",
       "PATCH /interactions/{token}/replies/{messageId}": "Edit a reply",
+      "DELETE /interactions/{token}/replies/{messageId}": "Delete a reply",
       "PATCH /interactions/{token}/message": "Change the message",
       "POST /interactions/{token}/modal": "Open a modal",
       "POST /interactions/{token}/choices": "Suggest values",
@@ -154,14 +155,14 @@ export const objectPages: ObjectPage[] = [
     title: "Interactions",
     description: "What your bot gets when someone uses it.",
     names:
-      /Interaction|Autocomplete|^APIModalValue|(Text|Picked|Checkbox|CheckboxGroup|Emoji|File|APIMenu|APIMentionable)Values?$/,
+      /Interaction|^AuthorizingIntegration|Autocomplete|^APIModalValue|(Text|Picked|Checkbox|CheckboxGroup|Emoji|File|APIMenu|APIMentionable)Values?$/,
   },
   {
     slug: "objects/commands",
     title: "Commands",
     description: "The commands you save, and their options.",
     names:
-      /^(APIApplicationCommand|APIApplicationSubcommand|ApplicationCommand|Command|ContextCommand|LocalizableText)|CommandOption$/,
+      /^(APIApplicationCommand|APIApplicationSubcommand|ApplicationCommand|ApplicationIntegration|Command|ContextCommand|LocalizableText)|CommandOption$/,
   },
   {
     slug: "objects/components",

@@ -32,6 +32,10 @@ To ask for several permissions, combine them with `|`:
 Mutualzz checks the role order of your bot, not of the person who used the command. If your bot's role is high up, a moderator could use it on people above them. If that matters in your space, check it in your code first.
 :::
 
+### Only in spaces
+
+`integrationTypes` keeps the command to spaces that added your bot. People can also [add an app for themselves](/user-installs/), but then your bot isn't in the space and can't time anyone out.
+
 ### When your bot can't do it
 
 The API answers with status `403` if your bot is missing a permission, if its role is too low, or if the person can't be timed out at all, like the owner of the space. Trying again won't help, so the command says what to check.

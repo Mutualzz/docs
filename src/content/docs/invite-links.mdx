@@ -1,9 +1,9 @@
 ---
 title: Invite links
-description: How the link that adds your bot to a space works, and what you can put in it.
+description: How the link that adds your bot works, and what you can put in it.
 ---
 
-People add your bot by opening a link and picking a space. They need the **Manage Space** permission there.
+People add your bot by opening a link and picking a space. They need the **Manage Space** permission there. If your app supports [user installs](/user-installs/), they can also add it for themselves.
 
 ## Get the link
 
@@ -23,13 +23,14 @@ https://mutualzz.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID
 
 ## What you can put in a link
 
-| Name | What it does |
-| --- | --- |
-| `client_id` | The ID of your application. Required. |
-| `scope` | `bot`. You can add `applications.commands` after a space (`bot%20applications.commands`), but it changes nothing: a bot can always have slash commands. |
-| `permissions` | What the bot asks for, as one number. See [Permission numbers](/permissions/#permission-numbers). |
-| `space_id` | The space that is already picked when the page opens. |
-| `disable_space_select` | `true` to keep people from picking another space. Only works together with `space_id`. |
+| Name                   | What it does                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client_id`            | The ID of your application. Required.                                                                                                                                                                               |
+| `integration_type`     | `0` to only add it to a space, `1` to only add it for yourself. Without it, people can choose if your app supports both. See [User installs](/user-installs/).                                                      |
+| `scope`                | `bot`. For user installs, `applications.commands` is enough. You can add `applications.commands` after a space (`bot%20applications.commands`), but it changes nothing there: a bot can always have slash commands. |
+| `permissions`          | What the bot asks for, as one number. See [Permission numbers](/permissions/#permission-numbers).                                                                                                                   |
+| `space_id`             | The space that is already picked when the page opens.                                                                                                                                                               |
+| `disable_space_select` | `true` to keep people from picking another space. Only works together with `space_id`.                                                                                                                              |
 
 A link with `scope` but no `permissions` asks for nothing.
 
@@ -37,7 +38,7 @@ Whoever opens the link sees what your bot asks for and can uncheck anything. The
 
 ## If you know Discord's links
 
-The link works the same way, with three differences:
+The link works the same way, with a few differences:
 
 - `guild_id` is called `space_id`, and `disable_guild_select` is called `disable_space_select`.
 - The permission numbers are different, so don't copy them from a Discord link.

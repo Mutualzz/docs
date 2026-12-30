@@ -6,6 +6,7 @@
 #include "../interactions.hpp"
 
 using mutualzz::ApplicationCommandOptionType;
+using mutualzz::ApplicationIntegrationType;
 using mutualzz::MessageFlags;
 using mutualzz::PermissionFlags;
 
@@ -51,6 +52,8 @@ inline json timeoutData() {
       {"name", "timeout"},
       {"description", "Time someone out"},
       {"defaultPermissions", toText(PermissionFlags::ModerateMembers)},
+      {"integrationTypes",
+       json::array({ApplicationIntegrationType::SpaceInstall})},
       {"options", json::array({who, minutes})},
   };
 }
